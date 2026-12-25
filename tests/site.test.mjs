@@ -57,6 +57,7 @@ test('budget, dates, duration, overnight and airport-change filters combine',()=
     assert(r.cityCodes.length>=2&&r.cityCodes.length<=5);
     assert(r.total<=220&&r.maxLeg<=38);
     assert(!r.airport_changes?.length&&!r.overnight_flights?.length);
+    assert(r.legsResolved.every(f=>isTimed(f)&&f.arrival_date===f.date));
   }
   assert.equal(filterRoutes(allRoutes,{total:0}).length,0);
 });
