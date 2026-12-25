@@ -62,7 +62,7 @@ export function filterRoutes(routes,f={}){
     if(f.airline&&f.airline!=='mixed'&&(r.airlines.length!==1||r.airlines[0]!==f.airline))return false;
     if(f.verification==='timed'&&!r.allTimed||f.verification==='provisional'&&r.allTimed)return false;
     if(f.noAirportChanges&&r.airport_changes?.length)return false;
-    if(f.noOvernight&&(r.overnight_flights?.length||r.legsResolved.some(x=>x.arrival_date&&x.arrival_date!==x.date)))return false;
+    if(f.noOvernight&&(r.overnight_flights?.length||r.legsResolved.some(x=>!isTimed(x)||x.arrival_date!==x.date)))return false;
     return true;
   });
 }
