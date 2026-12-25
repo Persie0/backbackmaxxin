@@ -1,0 +1,59 @@
+name: BackpackMaxxin Pages
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check site.js && node --check model.js
+      - run: npm test
+      - name: Validate data schemas
+        run: |
+          node -e "const fs=require('fs');for(const n of ['flights','routes','airports','summary'])JSON.parse(fs.readFileSync('data/'+n+'.json'));"
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Prepare hashed static site
+        run: |
+          mkdir -p _site/data
+          cp index.html site.css site.js model.js _site/
+          cp data/flights.json data/routes.json data/airports.json data/summary.json _site/data/
+          model_version="$(sha256sum _site/model.js | cut -c1-12)"
+          sed -i "s|from './model.js'|from './model.js?v=${model_version}'|" _site/site.js
+          for name in flights routes airports summary; do
+            version="$(sha256sum "_site/data/$name.json" | cut -c1-12)"
+            sed -i "s|data/$name.json'|data/$name.json?v=${version}'|g" _site/site.js
+          done
+          css_version="$(sha256sum _site/site.css | cut -c1-12)"
+          js_version="$(sha256sum _site/site.js | cut -c1-12)"
+          sed -i "s|href=\"site.css\"|href=\"site.css?v=${css_version}\"|;s|src=\"site.js\"|src=\"site.js?v=${js_version}\"|" _site/index.html
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
