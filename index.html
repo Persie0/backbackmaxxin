@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="de-AT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f1f5f6">
+  <meta name="description" content="Günstige Direktflüge und mehrtägige Backpacking-Routen im Juli und August 2027 aus Wien oder Bratislava vergleichen.">
+  <title>BackpackMaxxin · Flugrouten entdecken</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="site.css">
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#results">Zu den Ergebnissen springen</a>
+  <header class="masthead">
+    <div class="brand">
+      <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><rect width="44" height="44" rx="12" fill="#163c51"/><path d="M8 32 19 14l8 13 9-15" stroke="#fff" stroke-width="2.5" stroke-dasharray="3 4" stroke-linecap="round" fill="none"/><circle cx="8" cy="32" r="3" fill="#e7a64e"/><circle cx="19" cy="14" r="3" fill="#e7a64e"/><circle cx="27" cy="27" r="3" fill="#e7a64e"/><circle cx="36" cy="12" r="3" fill="#e7a64e"/></svg>
+      <div><h1>BackpackMaxxin</h1><p>Flugrouten · Sommer 2027</p></div>
+    </div>
+    <a class="repo" href="https://github.com/Persie0/backbackmaxxin" target="_blank" rel="noopener noreferrer">Forschungsdaten auf GitHub ↗</a>
+  </header>
+  <main>
+    <section class="intro">
+      <div><h2>Viele Städte. Kleine Flugpreise.</h2><p>Entdecke günstige Direktflüge, kombiniere Reisestopps und filtere die recherchierten Routen nach deinen Vorstellungen. Ab Wien oder Bratislava, zurück nach Wien, Bratislava oder Budapest.</p></div>
+      <div class="stats" aria-live="polite">
+        <div><strong id="route-count">–</strong><span>Routen im Katalog</span></div>
+        <div><strong id="flight-count">–</strong><span>Flüge im Datensatz</span></div>
+        <div><strong id="metro-count">–</strong><span>Städte</span></div>
+      </div>
+    </section>
+    <nav class="tabs" aria-label="Ansicht wechseln">
+      <button id="tab-routes" type="button" aria-pressed="true">Reiserouten</button>
+      <button id="tab-flights" type="button" aria-pressed="false">Einzelflüge &amp; Flugnetz</button>
+      <span class="updated" id="updated">Daten werden geladen …</span>
+    </nav>
+    <div class="workspace">
+      <aside class="filters" aria-labelledby="filter-title">
+        <div class="filter-head"><h2 id="filter-title">Filter</h2><button id="reset" type="button" class="link-button">Zurücksetzen</button></div>
+        <form id="filters">
+          <label class="field">Suche<input type="search" id="query" placeholder="Stadt, Flughafen, Flugnummer" autocomplete="off"></label>
+          <div class="filter-group route-only">
+            <h3>Städte ein- und ausschließen</h3>
+            <label class="field">Muss enthalten<select id="include"><option value="">Stadt hinzufügen …</option></select></label>
+            <div class="chips" id="include-chips" aria-label="Gewünschte Städte"></div><label class="field">Städte müssen enthalten sein<select id="include-mode"><option value="all">Alle ausgewählten Städte</option><option value="any">Mindestens eine ausgewählte Stadt</option></select></label>
+            <label class="field">Darf nicht enthalten<select id="exclude"><option value="">Stadt ausschließen …</option></select></label>
+            <div class="chips exclude" id="exclude-chips" aria-label="Ausgeschlossene Städte"></div>
+            <small>Flughäfen derselben Stadt zählen zusammen.</small>
+          </div>
+          <div class="filter-group">
+            <h3>Zeitraum</h3>
+            <div class="two"><label class="field">Frühestens<input type="date" id="from-date" value="2027-07-01" min="2027-07-01" max="2027-08-31"></label><label class="field">Spätestens<input type="date" id="to-date" value="2027-08-31" min="2027-07-01" max="2027-08-31"></label></div>
+            <div class="two route-only"><label class="field">Min. Reisetage<input type="number" id="min-days" min="1" placeholder="Alle"></label><label class="field">Max. Reisetage<input type="number" id="max-days" min="1" placeholder="Alle"></label></div>
+            <div class="two route-only"><label class="field">Min. Zielstädte<input type="number" id="min-cities" min="1" placeholder="Alle"></label><label class="field">Max. Zielstädte<input type="number" id="max-cities" min="1" placeholder="Alle"></label></div>
+            <div class="two route-only"><label class="field">Min. Übernachtungen je Stadt<input type="number" id="min-stay" min="0" placeholder="Alle"></label><label class="field">Max. Übernachtungen je Stadt<input type="number" id="max-stay" min="0" placeholder="Alle"></label></div>
+          </div>
+          <div class="filter-group">
+            <h3>Preis pro Person</h3>
+            <div class="two"><label class="field route-only">Gesamt max. (€)<input type="number" id="total" min="0" step="1" placeholder="Alle"></label><label class="field">Pro Flug max. (€)<input type="number" id="per-leg" min="0" step="0.01" value="40"></label></div>
+            <label class="field">Fluggesellschaft<select id="airline"><option value="">Alle</option><option value="ryanair">Nur Ryanair</option><option value="wizz">Nur Wizz Air</option><option value="mixed" class="route-only">Beide Airlines</option></select></label>
+          </div>
+          <div class="filter-group route-only">
+            <h3>Abflug und Rückkehr</h3>
+            <div class="two"><label class="field">Start<select id="start"><option value="">Alle</option><option value="VIE">Wien (VIE)</option><option value="BTS">Bratislava (BTS)</option></select></label><label class="field">Ende<select id="end"><option value="">Alle</option><option value="VIE">Wien (VIE)</option><option value="BTS">Bratislava (BTS)</option><option value="BUD">Budapest (BUD)</option></select></label></div>
+            <label class="check"><input type="checkbox" id="no-airport-changes"> Keine Flughafenwechsel in Zielstädten</label>
+            <label class="check"><input type="checkbox" id="no-overnight"> Keine Flüge über Mitternacht</label>
+          </div>
+          <div class="filter-group flight-only" hidden>
+            <h3>Flughäfen</h3>
+            <label class="field">Abflughafen<select id="origin"><option value="">Alle</option></select></label>
+            <label class="field">Zielflughafen<select id="destination"><option value="">Alle</option></select></label>
+          </div>
+          <div class="filter-group">
+            <h3>Verifizierung</h3>
+            <label class="field">Datenstand<select id="verification"><option value="">Alle inkl. Kalenderpreise</option><option value="timed">Nur Flüge mit exakten Zeiten</option><option value="provisional">Nur mit offenen Zeitangaben</option></select></label>
+            <small>Kalenderpreise sind tagesbezogene Airline-Angaben; sie müssen vor Buchung bestätigt werden.</small>
+          </div>
+        </form>
+      </aside>
+      <section class="results" id="results" aria-labelledby="result-title">
+        <div class="result-head">
+          <div><h2 id="result-title">Routen entdecken</h2><p id="result-count" role="status">Daten werden geladen …</p><button id="export" class="link-button" type="button" disabled>Gefilterte Ergebnisse als CSV</button></div>
+          <label class="sort">Sortieren nach<select id="sort"><option value="price">Gesamtpreis ↑</option><option value="price-desc">Gesamtpreis ↓</option><option value="cities">Meiste Städte</option><option value="days">Kürzeste Reise</option><option value="longest">Längste Reise</option><option value="date">Frühestes Datum</option><option value="average">Ø Preis pro Flug</option></select></label>
+        </div>
+        <div id="list" class="result-list"><div class="loading">Der Flugkatalog wird geladen …</div></div>
+        <button id="more" class="more" type="button" hidden>Weitere Ergebnisse anzeigen</button>
+      </section>
+      <section class="visual" aria-labelledby="map-title">
+        <div class="map-head"><div><h2 id="map-title">Route auf der Karte</h2><p id="map-description">Flughafenpositionen · Linien schematisch</p></div><button id="fit" type="button" class="outline">Einpassen</button></div>
+        <div id="map" aria-label="Interaktive Flugroutenkarte" role="region"></div>
+        <div id="map-fallback" class="map-fallback" hidden>Die Karte konnte nicht geladen werden. Alle Flughäfen und Flüge sind unten weiterhin verfügbar.</div>
+        <div class="legend"><span><i class="swatch ryan"></i>Ryanair</span><span><i class="swatch wizz"></i>Wizz Air</span><span><i class="swatch provisional"></i>Offene Zeitangabe</span></div>
+        <div id="detail" class="detail"><p>Wähle eine Route aus, um alle einzelnen Flüge zu sehen.</p></div>
+      </section>
+    </div>
+    <section class="caveats" aria-labelledby="notes-title">
+      <h2 id="notes-title">Vor der Buchung</h2>
+      <div><p><strong>Flugpreise sind Momentaufnahmen.</strong> Einzelstrecken sind separate Buchungen. Kein Sitzplatz, Gepäck oder Tarif wurde reserviert; die Airline kann Preise und Flugzeiten ändern.</p><p><strong>Leicht reisen.</strong> Die Preise beziehen sich auf einen Erwachsenen im Basistarif. Prüfe Handgepäckmaße und Zusatzkosten bei <a href="https://help.ryanair.com/hc/en-gb/articles/12888036565521-Ryanair-s-Bag-Policy" target="_blank" rel="noopener noreferrer">Ryanair</a> oder <a href="https://ssr-weu2.wizzair.com/en-gb/help-centre/booking-information-and-services/baggage/baggage-allowance" target="_blank" rel="noopener noreferrer">Wizz Air</a>.</p><p><strong>Flughafen &amp; Transfers.</strong> Unterkunft, Transfer und Rückfahrt aus Bratislava/Budapest (z. B. <a href="https://www.flixbus.at/busverbindung/fernbus-budapest-flughafen-wien" target="_blank" rel="noopener noreferrer">Bus nach Wien</a>) sind nicht enthalten. Bei Flughafenwechseln, weit entfernten Flughäfen und späten Ankünften ausreichend Zeit und Geld einplanen.</p></div>
+      <p>Der Katalog enthält recherchierte Preisbeobachtungen und abgeleitete Routen, nicht den vollständigen Flugplan. Mehrere Beobachtungen derselben Strecke können unterschiedliche Preise enthalten. Fehlende Strecken bedeuten nicht, dass keine günstigen Flüge existieren.</p><p><a href="https://github.com/Persie0/backbackmaxxin/tree/main/data" target="_blank" rel="noopener noreferrer">Alle Datendateien und Recherchequellen auf GitHub</a></p>
+    </section>
+  </main>
+  <footer>BackpackMaxxin · Recherche für Juli und August 2027 · <a href="https://github.com/Persie0/backbackmaxxin" target="_blank" rel="noopener noreferrer">Daten und Methodik</a></footer>
+</body>
+</html>
