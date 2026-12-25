@@ -36,7 +36,7 @@ function renderChips(){
   }
 }
 function cityChoice(target,other,id){const c=$(id).value;if(!c)return;target.add(c);other.delete(c);$(id).value='';renderChips();refresh();}
-function airportChain(legs){const node=el('div','mini-route');append(node,el('span','airport',legs[0].origin));for(const leg of legs){append(node,el('span','arrow','→'),el('span','airport',leg.destination));}return node;}
+function airportChain(legs){const node=el('div','mini-route');append(node,el('span','airport',legs[0].origin));for(let i=0;i<legs.length;i++){const leg=legs[i];if(i>0&&legs[i-1].destination!==leg.origin){append(node,el('span','ground-label','↔ Transfer'),el('span','airport ground',leg.origin));}append(node,el('span','arrow','→'),el('span','airport',leg.destination));}return node;}
 function routeCard(r){
   const b=button('','result-card',()=>select(r.id,true));b.dataset.id=r.id;b.setAttribute('aria-pressed',String(r.id===selectedId));
   const top=el('div','card-top'),title=el('div','card-title',routeTitle(r)),price=el('div','price',euro(r.total));price.append(el('small','',r.legsResolved.length+' Flüge · '+Math.max(0,r.duration-1)+' Nächte'));append(top,title,price);
@@ -83,7 +83,7 @@ function setView(next){
   $('tab-flights').setAttribute('aria-pressed',String(next==='flights'));
   document.querySelectorAll('.route-only').forEach(n=>n.hidden=next!=='routes');
   document.querySelectorAll('.flight-only').forEach(n=>n.hidden=next!=='flights');
-  if(next==='flights'&&val('airline')==='mixed')$('airline').value='';
+  const mixedOption=$('airline').querySelector('option[value="mixed"]');mixedOption.disabled=next==='flights';mixedOption.hidden=next==='flights';if(next==='flights'&&val('airline')==='mixed')$('airline').value='';
   const labels=next==='routes'?[['price','Gesamtpreis ↑'],['price-desc','Gesamtpreis ↓'],['cities','Meiste Städte'],['days','Kürzeste Reise'],['longest','Längste Reise'],['date','Frühestes Datum'],['average','Ø Preis pro Flug']]:[['price','Flugpreis ↑'],['price-desc','Flugpreis ↓'],['date','Frühestes Datum']];
   $('sort').replaceChildren(...labels.map(([k,v])=>new Option(v,k)));
   $('result-title').textContent=next==='routes'?'Routen entdecken':'Einzelflüge entdecken';
@@ -132,7 +132,7 @@ function renderDetail(){
 }
 function initMap(){
   if(map)return true;
-  if(!window.L){$('map').hidden=true;$('map-fallback').hidden=false;return false;}
+  if(!window.L){$('map').hidden=true;$('map-fallback').hidden=false;return false;} const probe=el('div','leaflet-pane');probe.style.visibility='hidden';document.body.append(probe);const leafletCss=getComputedStyle(probe).position==='absolute';probe.remove();if(!leafletCss){$('map').hidden=true;$('map-fallback').hidden=false;return false;}
   try{
     $('map').hidden=false;$('map-fallback').hidden=true;
     map=window.L.map('map',{scrollWheelZoom:false,keyboard:true,worldCopyJump:true}).setView([46,16],4);
@@ -163,6 +163,7 @@ function drawMap(fit=false){
     const legs=view==='routes'?item.legsResolved:[item],locations=new Map();
     function point(code,no,end){const p=airportPoint(catalogue.airports,code);if(!p)return;if(!locations.has(code))locations.set(code,{p,nums:[],end:false});const m=locations.get(code);m.nums.push(no);m.end||=end;return p;}
     legs.forEach((f,i)=>{
+      if(i>0&&legs[i-1].destination!==f.origin){const a=airportPoint(catalogue.airports,legs[i-1].destination),b=airportPoint(catalogue.airports,f.origin);if(a&&b){const transfer=L.polyline([a,b],{color:'#566975',weight:2,opacity:.85,dashArray:'2 5'}).addTo(layer);transfer.bindTooltip(el('span','','Flughafentransfer '+legs[i-1].destination+' → '+f.origin+' · separat'));if(!selectedLeg)mapBounds.push(a,b);}}
       const a=point(f.origin,i===0?0:i,i===0),b=point(f.destination,i+1,i===legs.length-1);
       if(!a||!b)return;
       const active=selectedLeg===0||selectedLeg===i+1;
