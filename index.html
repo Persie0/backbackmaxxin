@@ -63,7 +63,7 @@
             <h3>Abflug und Rückkehr</h3>
             <div class="two"><label class="field">Start<select id="start"><option value="">Alle</option><option value="VIE">Wien (VIE)</option><option value="BTS">Bratislava (BTS)</option></select></label><label class="field">Ende<select id="end"><option value="">Alle</option><option value="VIE">Wien (VIE)</option><option value="BTS">Bratislava (BTS)</option><option value="BUD">Budapest (BUD)</option></select></label></div>
             <label class="check"><input type="checkbox" id="no-airport-changes"> Keine Flughafenwechsel in Zielstädten</label>
-            <label class="check"><input type="checkbox" id="no-overnight"> Keine Flüge über Mitternacht</label>
+            <label class="check"><input type="checkbox" id="no-overnight"> Keine Flüge über Mitternacht (Zeiten bestätigt)</label>
           </div>
           <div class="filter-group flight-only" hidden>
             <h3>Flughäfen</h3>
@@ -89,7 +89,7 @@
         <div class="map-head"><div><h2 id="map-title">Route auf der Karte</h2><p id="map-description">Flughafenpositionen · Linien schematisch</p></div><button id="fit" type="button" class="outline">Einpassen</button></div>
         <div id="map" aria-label="Interaktive Flugroutenkarte" role="region"></div>
         <div id="map-fallback" class="map-fallback" hidden>Die Karte konnte nicht geladen werden. Alle Flughäfen und Flüge sind unten weiterhin verfügbar.</div>
-        <div class="legend"><span><i class="swatch ryan"></i>Ryanair</span><span><i class="swatch wizz"></i>Wizz Air</span><span><i class="swatch provisional"></i>Offene Zeitangabe</span></div>
+        <div class="legend"><span><i class="swatch ryan"></i>Ryanair</span><span><i class="swatch wizz"></i>Wizz Air</span><span><i class="swatch provisional"></i>Offene Zeitangabe</span><span><i class="swatch transfer"></i>Flughafentransfer</span></div>
         <div id="detail" class="detail"><p>Wähle eine Route aus, um alle einzelnen Flüge zu sehen.</p></div>
       </section>
     </div>
