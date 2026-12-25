@@ -1,0 +1,12 @@
+# Maintaining the route graph
+
+The site reads these JSON files from the same directory. Current data is a normalization of the initial full research snapshot; no route, dated fare or conflicting-price observation was intentionally discarded.
+
+- `flights.json` contains `{updated, flights:[...]}`. Each flight record has a stable observation ID `f-` followed by a digest of origin, destination, observed dates/times, price, airline, flight number, evidence status and source/booking URL. The same flight may have multiple observed prices or evidence records. Preserve the actual old observations; distinguish future current checks by checked time/status and don't claim an old fare is still available.
+- `routes.json` contains `{updated,routes:[...]}`. Each route references ordered flight IDs via `legs`; route ID is a hash of the ordered leg IDs. `catalog_id` is the earlier human-readable report ID. `start_airport`, `final_airport`, `flight_count`, `nights_by_city`, `airport_changes`, flags `some_times_unconfirmed` and verification notes supplied. Never silently treat a fare-calendar day with unverified arrival as a confirmed timing.
+- `airports.json` maps each IATA code to actual airport name, municipality, country ISO2, latitude/longitude and source. City grouping in the flight rows may group secondary airports with the main marketed city. A route that changes airports within a city requires its own ground transfer. Source: [OurAirports](https://ourairports.com/data/), public domain.
+- `summary.json` includes the constraints, source links, checked coverage, Wizz minima and the previously recorded conflicting fare observations. Reports are historical snapshots, update them or give them a dated filename when refreshing data.
+
+Validation: verify every leg ID resolves; dates inside the allowed window, valid chronological stays and no repeat sightseeing city; cost sum matches flight prices; no price above €40, no excluded cities, departure VIE/BTS and final VIE/BTS/BUD. Preserve evidence classifications; no calendar-only route should be represented as fully timed. Never book on the user's behalf from this dataset alone. BUD ground transport is extra.
+
+For new dates/branches, the regular-price Wizz/Ryanair fare sources are in summary and flight records. Keep results dated and source-linked. Use a moderate query rate; respect site access controls and rates. Do not edit the UI during routine refreshes. The GitHub Actions workflow validates and deploys changes to the site.
