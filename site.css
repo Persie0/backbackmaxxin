@@ -7,3 +7,5 @@
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
 #filter-toggle{display:none}.filter-head{flex-wrap:wrap}@media(max-width:700px){#filter-toggle{display:inline-flex;font-size:.73rem;padding:5px 8px}.filter-head{justify-content:space-between}.visual{scroll-margin:10px}}
+
+.ground-label{font-size:.68rem;color:#785021;font-weight:650}.airport.ground{border-color:#d6b78c;background:#fbf1e4}.swatch.transfer{border-top:3px dotted #566975}
