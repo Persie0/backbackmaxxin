@@ -4,13 +4,14 @@
 
 A dated flight-graph catalogue for low-cost sightseeing trips in July and August 2027, not a package or beach holiday.
 
-## Research snapshot — 25 December 2026
+## Research snapshot — 29 December 2026
 
-- **1,282 dated fare observations**; 1,390 stored flight records including distinct observations referenced by earlier itineraries.
-- **1,459 multi-city route variants** across 236 distinct city sequences; 693 with all flight times retained, 766 requiring calendar/time details to be confirmed.
-- 504 end in Budapest (309 fully timed); the others return to Bratislava or Vienna.
+- **1,293 dated fare observations**; 1,401 stored flight records including distinct observations referenced by earlier itineraries.
+- **1,467 multi-city route variants** across 238 distinct city sequences; 701 with all flight times retained, 766 requiring calendar/time details to be confirmed.
+- 509 end in Budapest (314 fully timed); the others return to Bratislava or Vienna.
 - Every recorded route leg at most €40, only Wizz Air regular non-club or Ryanair group base fares.
 - 102 actual airport locations from [OurAirports public-domain data](https://ourairports.com/data/).
+- [29 December fare refresh](reports/2026-12-29-refresh.md) documents new and repriced routes; older prices remain historical observations, not current quotes.
 
 ## Constraints
 
