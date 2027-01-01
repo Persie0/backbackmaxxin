@@ -769,3 +769,17 @@ test('Finland keeps local free ferry, off-season restrictions and published Viki
  assert.equal(b.routes.length,0);
  assert(b.connections.every(f=>['rail','ferry'].includes(f.mode)));
 });
+
+test('Gdansk PLN calendars and German GBP advertising keep prices and evidence separate',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-ryanair-batch25-gdansk-germany.json',import.meta.url),'utf8'));
+ const c=b.fare_checks.checks;
+ assert.deepEqual(c['wizz|GDN|OSL|2027-07-05'].slice(0,5),['advertised',15.52,'06:00',null,null]);
+ assert(c['wizz|GDN|OSL|2027-07-05'][9].includes('69 PLN'));
+ assert.equal(c['wizz|GDN|EIN|2027-07-20'][1],51.5);
+ assert(!Object.keys(c).some(k=>k.includes('|EIN|')&&k.endsWith('2027-07-18')));
+ assert.deepEqual(c['easyjet|LJU|BER|2027-07-15'].slice(0,5),['advertised',37.74,null,null,null]);
+ assert(c['easyjet|LJU|BER|2027-07-15'][9].includes('two passengers'));
+ assert.equal(c['eurowings|DUS|LIS|2027-08-17'][1],50.42);
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
+ assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
+});
