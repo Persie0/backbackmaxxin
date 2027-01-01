@@ -1039,3 +1039,15 @@ test('Luxembourg free domestic rail is not a confirmed later summer timetable',(
  assert(b.connections.some(f=>f.from_name==='Oberbillig Ferry'&&f.to_name==='Wasserbillig Ferry'&&f.price===1));
  assert.equal(b.routes.length,0);
 });
+
+test('Warsaw and Kraków converted calendars and Eurowings indexed fares stay advertised',()=>{
+ const b=readRaw('audit-batches/2027-01-01-ryanair-batch34-crete-rome-romania-poland');
+ const c=b.fare_checks.checks;
+ assert.deepEqual(c['wizz|KRK|GOA|2027-07-29'].slice(0,5),['advertised',20.02,'06:30',null,null]);
+ assert(c['wizz|KRK|GOA|2027-07-29'][9].includes('Original PLN 89'));
+ assert.deepEqual(c['eurowings|STR|BUD|2027-08-01'].slice(0,5),['advertised',54.99,null,null,null]);
+ assert(c['eurowings|STR|BUD|2027-08-01'][9].includes('search-index snapshot'));
+ assert.equal(c['eurowings|CGN|BCN|2027-08-24'][1],30.01);
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
+ assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
+});
