@@ -17,7 +17,7 @@ test('catalogue resolves every route flight ID and airport location',()=>{
   for(const f of allFlights){
     assert(airportPoint(c.airports,f.origin),f.origin);
     assert(airportPoint(c.airports,f.destination),f.destination);
-    assert(Number.isFinite(f.price)&&f.price>=0&&f.price<=40,f.id);
+    assert(Number.isFinite(f.price)&&f.price>=0&&f.price<60,f.id);
     assert(f.date>='2027-07-01'&&f.date<='2027-08-31',f.id);
     assert(['ryanair','wizz'].includes(airlineKey(f.airline)),f.id);
     assert(safeBookingUrl(f).startsWith('https://'),f.id);
@@ -27,7 +27,7 @@ test('catalogue resolves every route flight ID and airport location',()=>{
     assert(['VIE','BTS','BUD'].includes(r.end),r.id);
     assert.equal(r.nights.length,r.cityCodes.length,r.id);
     assert(r.legsResolved.length===r.cityCodes.length+1,r.id);
-    assert(r.legsResolved.every(f=>f.price<=40),r.id);
+    assert(r.legsResolved.every(f=>f.price<60),r.id);
     assert(Math.abs(r.total-r.legsResolved.reduce((s,f)=>s+f.price,0))<0.015,r.id);
     assert(r.date<=r.arrival,r.id);
   }
@@ -101,5 +101,48 @@ test('entrypoint includes matching asset references, canonical map SRI, all cont
   assert(html.includes('sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY='));
   assert(html.includes('sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo='));
   assert(html.includes('src="site.js"')&&html.includes('href="site.css"'));
-  for(const id of ['map','detail','include','exclude','include-mode','min-days','max-days','min-cities','max-cities','total','per-leg','start','end','no-overnight','no-airport-changes','verification','origin','destination','export','more'])assert(html.includes('id="'+id+'"'),id);
+  for(const id of ['map','detail','include','exclude','include-mode','min-days','max-days','min-cities','max-cities','total','per-leg','start','end','no-overnight','no-airport-changes','verification','price-status','origin','destination','export','more'])assert(html.includes('id="'+id+'"'),id);
+});
+test('fresh fare overlay updates old prices, excludes stale and missing, keeps snapshots',()=>{
+  const r=rsData.routes.find(x=>x.legs.length>=3);
+  const old=fsData.flights.filter(x=>r.legs.includes(x.id));
+  const map=Object.fromEntries(old.map(f=>[[airlineKey(f.airline),f.origin,f.destination,f.date].join('|'),{status:'priced',price:55.5,checked:'2027-01-01',departure_time:f.departure_time,arrival_time:f.arrival_time,arrival_date:f.arrival_date,source:f.source}]));
+  const updated=enrich({flights:old},{routes:[r]},apData,{checks:map}).routes[0];
+  assert.equal(updated.total,old.length*55.5);assert.equal(updated.historicalTotal,r.total);
+  assert.equal(updated.fareState,'checked');assert.equal(filterRoutes([updated],{priceStatus:'checked',perLeg:40}).length,0);
+  assert.equal(filterRoutes([updated],{priceStatus:'checked',perLeg:59.99}).length,1);
+  const key=Object.keys(map)[0];map[key]={status:'not_returned'};
+  const missing=enrich({flights:old},{routes:[r]},apData,{checks:map}).routes[0];
+  assert.equal(missing.fareState,'unavailable');assert.equal(filterRoutes([missing],{priceStatus:'checked'}).length,0);
+  assert.equal(filterRoutes([missing],{priceStatus:'unavailable'}).length,1);
+  delete map[key];const partial=enrich({flights:old},{routes:[r]},apData,{checks:map}).routes[0];assert.equal(partial.fareState,'partial');
+  assert.equal(filterRoutes([partial],{priceStatus:'checked'}).length,0);
+  assert.equal(filterRoutes([partial],{priceStatus:'partial'}).length,1);
+});
+
+test('compact current snapshot resolves new dates, current price totals and filter status',()=>{
+  const base=fsData.flights.find(x=>x.origin==='VIE'&&x.destination==='VCE');
+  const key=[airlineKey(base.airline),base.origin,base.destination,base.date].join('|');
+  const extraKey='ryanair|VIE|VCE|2027-08-31';
+  const compact={schema:2,updated:'2027-01-01',sources:[base.source],airports:{VIE:['VIE','Vienna'],VCE:['VENICE','Venice']},
+    checks:{[key]:['priced',54.99,'11:00',base.date,'12:10',0,null],[extraKey]:['priced',58.99,'11:00','2027-08-31','12:10',0,null]}};
+  const res=enrich({flights:[base]},{routes:[]},apData,compact);
+  const updated=filterFlights(res.flights,{priceStatus:'checked',perLeg:59.99});
+  assert.equal(updated.length,2);
+  assert(updated.every(x=>x.fareState==='checked'&&x.source===base.source&&safeBookingUrl(x).includes('ryanair.com')));
+  assert.equal(filterFlights(res.flights,{priceStatus:'checked',perLeg:40}).length,0);
+});
+
+test('published current fare snapshot and fully checked route graph are consistent',()=>{
+  const snap=read('fare-checks');
+  assert.equal(snap.schema,2);assert.equal(snap.coverage.existing_priced+snap.coverage.existing_no_current_price+snap.coverage.existing_unverified,snap.coverage.existing_unique_dates);
+  for(const [key,c] of Object.entries(snap.checks)){
+    assert.equal(key.split('|').length,4);assert(snap.sources[c[5]]?.startsWith('https://'));
+    if(c[0]==='priced')assert(Number.isFinite(c[1])&&c[1]>0);
+  }
+  const fresh=enrich(fsData,rsData,apData,snap);
+  assert.equal(fresh.unresolved,0);assert.equal(fresh.routes.length,rsData.routes.length);
+  const routes=filterRoutes(fresh.routes,{priceStatus:'checked',perLeg:59.99});assert(routes.length>0);
+  for(const r of routes){assert(r.legsResolved.every(f=>f.fareState==='checked'&&f.price<60));assert(Math.abs(r.total-r.legsResolved.reduce((sum,f)=>sum+f.price,0))<0.015);assert(r.nights.every(n=>n>=2&&n<=4));}
+  assert.equal(new Set(routes.map(r=>r.legsResolved.map(f=>[airlineKey(f.airline),f.origin,f.destination,f.date].join('|')).join('~'))).size,routes.length);
 });

@@ -1,4 +1,4 @@
-import {DATE_FROM,DATE_TO,normalize,airlineKey,airlineLabel,isTimed,numberOrNull,displayCity,dateLabel,shortDate,euro,enrich,filterRoutes,filterFlights,sortRoutes,sortFlights,safeBookingUrl,airportPoint,graphEdges} from './model.js';
+import {DATE_FROM,DATE_TO,normalize,airlineKey,airlineLabel,isTimed,numberOrNull,displayCity,dateLabel,shortDate,euro,enrich,filterRoutes,filterFlights,sortRoutes,sortFlights,safeBookingUrl,airportPoint,graphEdges,fareStateLabel} from './model.js';
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=String(text);return n;};
 const append=(target,...children)=>target.append(...children.filter(Boolean));
@@ -9,7 +9,7 @@ let catalogue=null, selectedId=null, view='routes', shown=30, results=[], map=nu
 const includeSet=new Set(),excludeSet=new Set();
 const val=id=>$(id).value;
 const num=id=>numberOrNull(val(id));
-const values=()=>({query:val('query'),include:[...includeSet],includeMode:val('include-mode'),exclude:[...excludeSet],fromDate:val('from-date'),toDate:val('to-date'),minDays:num('min-days'),maxDays:num('max-days'),minCities:num('min-cities'),maxCities:num('max-cities'),minStay:num('min-stay'),maxStay:num('max-stay'),total:num('total'),perLeg:num('per-leg'),airline:val('airline'),start:val('start'),end:val('end'),verification:val('verification'),noAirportChanges:$('no-airport-changes').checked,noOvernight:$('no-overnight').checked,origin:val('origin'),destination:val('destination')});
+const values=()=>({query:val('query'),include:[...includeSet],includeMode:val('include-mode'),exclude:[...excludeSet],fromDate:val('from-date'),toDate:val('to-date'),minDays:num('min-days'),maxDays:num('max-days'),minCities:num('min-cities'),maxCities:num('max-cities'),minStay:num('min-stay'),maxStay:num('max-stay'),total:num('total'),perLeg:num('per-leg'),airline:val('airline'),start:val('start'),end:val('end'),verification:val('verification'),priceStatus:val('price-status'),noAirportChanges:$('no-airport-changes').checked,noOvernight:$('no-overnight').checked,origin:val('origin'),destination:val('destination')});
 const badge=(label,cls)=>el('span','badge'+(cls?' '+cls:''),label);
 const button=(label,cls,handler)=>{const x=el('button',cls,label);x.type='button';x.addEventListener('click',handler);return x;};
 const metroname=(f,dir)=>displayCity(f[dir+'_city'],f[dir+'_name']||f[dir==='from'?'origin':'destination']);
@@ -42,6 +42,7 @@ function routeCard(r){
   const top=el('div','card-top'),title=el('div','card-title',routeTitle(r)),price=el('div','price',euro(r.total));price.append(el('small','',r.legsResolved.length+' Flüge · '+Math.max(0,r.duration-1)+' Nächte'));append(top,title,price);
   const meta=el('div','card-meta',shortDate(r.date)+' – '+shortDate(r.arrival)+' · '+r.duration+' Reisetage · '+r.cityCodes.length+' Ziele · '+r.start+' → '+r.end);
   const badges=el('div','badges');r.airlines.forEach(k=>badges.append(badge(airlineLabel(k),k==='ryanair'?'ryan':k)));
+  append(badges,badge(fareStateLabel(r.fareState),r.fareState==='checked'?'ok':'warn'));
   append(badges,badge(r.allTimed?'Exakte Zeiten':'Zeitangaben offen',r.allTimed?'ok':'warn'));
   if(r.airport_changes?.length)badges.append(badge('Flughafenwechsel','warn'));
   if(r.overnight_flights?.length)badges.append(badge('Über Mitternacht','warn'));
@@ -53,6 +54,7 @@ function flightCard(f){
   const time=f.departure_time?' · '+f.departure_time+(f.arrival_time?' → '+f.arrival_time:''):' · Zeiten offen';
   const meta=el('div','card-meta',dateLabel(f.date)+time+' · '+(f.flight||'Direktflug'));
   const badges=el('div','badges');const k=airlineKey(f.airline);append(badges,badge(airlineLabel(k),k==='ryanair'?'ryan':k),badge(isTimed(f)?'Zeiten vorhanden':'Kalenderpreis',isTimed(f)?'ok':'warn'));
+  badges.append(badge(fareStateLabel(f.fareState),f.fareState==='checked'?'ok':'warn'));
   append(b,top,meta,airportChain([f]),badges);return b;
 }
 function renderList(){
@@ -96,6 +98,8 @@ function reset(){
 function current(){return results.find(r=>r.id===selectedId);}
 function routeDetail(r,target){
   const summary=el('div','detail-summary'),title=el('div'),price=el('span','price',euro(r.total));title.append(el('h3','',routeTitle(r)),el('p','',dateLabel(r.date)+' – '+dateLabel(r.arrival)+' · '+r.duration+' Reisetage · '+r.cityCodes.length+' Ziele · '+(r.catalog_id||'')));append(summary,title,price);target.append(summary);
+  if(r.fareState!=='checked')target.append(el('div','notice',fareStateLabel(r.fareState)+': '+r.checkedLegs+'/'+r.legsResolved.length+' Preise neu geprüft. Historische Preise sind keine aktuellen Buchungsangebote.'));
+  else target.append(el('div','notice','Alle Einzelpreise im neuesten Recherchelauf geprüft. Vor der Buchung erneut bestätigen.'));
   if(!r.allTimed)target.append(el('div','notice','Mindestens ein Flug hat offene Zeitangaben. Preise und Reisedauer vor der Buchung prüfen.'));
   if(r.end==='BUD')target.append(el('div','notice','Rückkehr in Budapest. Die anschließende Fahrt nach Wien/Bratislava ist nicht im Flugpreis enthalten.'));
   if(r.airport_changes?.length)target.append(el('div','notice','Flughafenwechsel: '+r.airport_changes.join(' · ')));
@@ -112,7 +116,8 @@ function legCard(f,i){
   append(top,num,el('span','leg-route',f.origin+' → '+f.destination));main.append(top);
   const times=[dateLabel(f.date),f.departure_time||'Abflugzeit offen','→',f.arrival_time?(f.arrival_date&&f.arrival_date!==f.date?shortDate(f.arrival_date)+' ':'')+f.arrival_time:'Ankunftszeit offen'].join(' ');
   append(main,el('div','small',metroname(f,'from')+' → '+metroname(f,'to')),el('div','small',times),el('div','small',(f.airline||'Fluggesellschaft')+(f.flight?' · '+f.flight:'')));
-  const right=el('div');append(right,el('div','leg-price',euro(f.price)));
+  const right=el('div');append(right,el('div','leg-price',euro(f.price)),el('div','small',fareStateLabel(f.fareState)));
+  if(f.fareState==='checked'&&f.historicalPrice!==f.price)right.append(el('div','small','Vorher '+euro(f.historicalPrice)));
   const link=safeBookingUrl(f);if(link){const a=el('a','booking','Bei Airline ↗');a.href=link;a.target='_blank';a.rel='noopener noreferrer';right.append(a);}
   append(card,main,right);
   if(!isTimed(f))card.append(el('div','badge warn','Kalenderpreis · Zeiten prüfen'));
@@ -179,7 +184,7 @@ function drawMap(fit=false){
 async function json(path){const res=await fetch(path,{cache:'no-cache'});if(!res.ok)throw new Error(path+': HTTP '+res.status);return res.json();}
 function exportResults(){
   if(!results.length)return;
-  const rows=view==='routes'?[['Route','Beginn','Ende','Startflughafen','Endflughafen','Ziele','Reisetage','Gesamtpreis EUR','Flüge','Beobachtung','Fluglinks'],...results.map(r=>[r.catalog_id||r.id,r.date,r.arrival,r.start,r.end,r.names.join(' → '),r.duration,r.total.toFixed(2),r.legsResolved.length,r.allTimed?'Exakte Zeiten':'Zeiten offen',r.legsResolved.map(safeBookingUrl).join(' | ')])]:[['Flug-ID','Datum','Abflug','Ankunftsdatum','Ankunft','Von','Nach','Preis EUR','Airline','Flugnummer','Status','Buchungslink'],...results.map(f=>[f.id,f.date,f.departure_time,f.arrival_date,f.arrival_time,f.origin,f.destination,Number(f.price).toFixed(2),f.airline,f.flight,f.status,safeBookingUrl(f)])];
+  const rows=view==='routes'?[['Route','Beginn','Ende','Startflughafen','Endflughafen','Ziele','Reisetage','Gesamtpreis EUR','Flüge','Beobachtung','Fluglinks'],...results.map(r=>[r.catalog_id||r.id,r.date,r.arrival,r.start,r.end,r.names.join(' → '),r.duration,r.total.toFixed(2),r.legsResolved.length,fareStateLabel(r.fareState)+' · '+(r.allTimed?'Exakte Zeiten':'Zeiten offen'),r.legsResolved.map(safeBookingUrl).join(' | ')])]:[['Flug-ID','Datum','Abflug','Ankunftsdatum','Ankunft','Von','Nach','Preis EUR','Airline','Flugnummer','Status','Buchungslink'],...results.map(f=>[f.id,f.date,f.departure_time,f.arrival_date,f.arrival_time,f.origin,f.destination,Number(f.price).toFixed(2),f.airline,f.flight,fareStateLabel(f.fareState)+' · '+f.status,safeBookingUrl(f)])];
   const quote=v=>{let s=String(v??'');if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
   const csv='\ufeff'+rows.map(row=>row.map(quote).join(';')).join('\r\n');
   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=el('a');a.href=url;a.download='backpackmaxxin-'+view+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -200,11 +205,11 @@ function wire(){
 wire();
 (async()=>{
   try{
-    const [f,r,a,s]=await Promise.all([json('data/flights.json'),json('data/routes.json'),json('data/airports.json'),json('data/summary.json').catch(()=>null)]);
-    catalogue=enrich(f,r,a);
+    const [f,r,a,s,c]=await Promise.all([json('data/flights.json'),json('data/routes.json'),json('data/airports.json'),json('data/summary.json').catch(()=>null),json('data/fare-checks.json')]);
+    catalogue=enrich(f,r,a,c);
     $('route-count').textContent=fmtInt(catalogue.routes.length);$('flight-count').textContent=fmtInt(catalogue.flights.length);$('metro-count').textContent=fmtInt(catalogue.cityNames.size);
     const stamp=s?.updated||r.updated||f.updated||'';
-    $('updated').textContent='Recherche: '+(stamp?dateLabel(String(stamp).slice(0,10)):'Datum offen')+(catalogue.unresolved?' · '+catalogue.unresolved+' nicht auflösbare Routen':'');
+    $('updated').textContent='Recherche: '+(stamp?dateLabel(String(stamp).slice(0,10)):'Datum offen')+(c?.coverage?' · '+fmtInt(c.coverage.existing_priced)+' / '+fmtInt(c.coverage.existing_unique_dates)+' alte Flugdaten neu bepreist':'')+(catalogue.unresolved?' · '+catalogue.unresolved+' nicht auflösbare Routen':'');
     populate();refresh();
     window.addEventListener('load',()=>{if(!map&&window.L)drawMap(true)},{once:true});
   }catch(e){$('updated').textContent='Daten konnten nicht geladen werden';$('result-count').textContent='Fehler beim Laden';const error=el('div','empty load-error');append(error,el('strong','','Katalog konnte nicht geladen werden.'),el('p','','Seite neu laden oder Daten auf GitHub prüfen.'),button('Neu laden','more',()=>location.reload()));$('list').replaceChildren(error);$('map').hidden=true;$('map-fallback').hidden=false;console.error(e);}

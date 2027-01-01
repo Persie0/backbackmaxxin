@@ -1917,3 +1917,8 @@ VIE → Bari → Malta / Valletta → Milan (Malpensa) → BTS · nights 2/3/4
 - All early departures require checking first/overnight airport transport; late arrivals require accommodation check-in and last-mile transport. July 21 MXP 05:45 and August 10 BTS 23:10 are particularly relevant; do not assume public transport on the exact summer date.
 - Warsaw Modlin and Malpensa transfers are separate from flights. BUD arrivals need extra onward travel; no dated ground ticket included.
 - R1468 (July 10–20): indicative Venice ATVO €20 return, Barcelona suitable ordinary airport bus €3 per ride from January 2027, Malpensa Express online €25 return within 30 days: flight plus these transfers €172.96, before stays or home transport. [ATVO timetable](https://www.atvo.it/assets/bus_routes/035_01.02.26-.pdf), [TMB rates](https://www.tmb.cat/en/barcelona-fares-metro-bus/transport-ticket-fares), [Malpensa Express](https://www.malpensaexpress.it/en/travel-documents/tickets/). R1469 saves €5 in airfare versus R1468, but adds a night and an early departure; no claim it is cheaper overall.
+
+
+## Comprehensive 1 January 2027 refresh
+
+3200 additional variants, 8105 new dated fares; see [comprehensive refresh](2027-01-01-comprehensive-refresh.md) and [current prices](2027-01-01-current-fares.csv). Complete new route rows in [new routes CSV](2027-01-01-new-routes.csv) and [JSON](../data/routes.json); historical sections above retained.

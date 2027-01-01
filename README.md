@@ -1,21 +1,20 @@
 # BackpackMaxxin 🎒
 
-[Interactive route explorer](https://persie0.github.io/backbackmaxxin/) · [Complete route report](reports/Backpack_routes_July_August_2027.md) · [Sortable CSV](reports/Backpack_routes_July_August_2027.csv)
+[Interactive route explorer](https://persie0.github.io/backbackmaxxin/) · [Complete route report](reports/Backpack_routes_July_August_2027.md) · [Historical CSV](reports/Backpack_routes_July_August_2027.csv)
 
 A dated flight-graph catalogue for low-cost sightseeing trips in July and August 2027, not a package or beach holiday.
 
-## Research snapshot — 1 January 2027
+## Research snapshot — 1 January 2027 (comprehensive refresh)
 
-- **1,300 dated fare observations**; 1,408 stored flight records including distinct observations referenced by earlier itineraries.
-- **1,472 multi-city route variants** across 238 distinct city sequences; 706 with all flight times retained, 766 requiring calendar/time details to be confirmed.
-- 509 end in Budapest (314 fully timed); the others return to Bratislava or Vienna.
-- Every recorded route leg at most €40, only Wizz Air regular non-club or Ryanair group base fares.
-- 102 actual airport locations from [OurAirports public-domain data](https://ourairports.com/data/).
-- [1 January fare refresh](reports/2027-01-01-refresh.md) and [29 December refresh](reports/2026-12-29-refresh.md) document new and repriced routes; older prices remain historical observations, not current quotes.
+- **4,672 route variants**, 1,379 city sequences; 3,200 new variants.
+- 2,794 historical/route-specific flight records; **8,105 newly observed dated fares below €60** in the separate current-check snapshot.
+- 1,195/1,290 existing dated fares repriced; 0 no current price returned, 95 unverified.
+- New routes each flight strictly below €60; prior cheap historic observations retained. Site defaults to currently checked prices; use the individual-flight budget filter for €30 or €40.
+- [Comprehensive refresh](reports/2027-01-01-comprehensive-refresh.md) · [Current fare CSV](reports/2027-01-01-current-fares.csv) · [New route CSV](reports/2027-01-01-new-routes.csv) · [Earlier Jan 1 refresh](reports/2027-01-01-refresh.md)
 
 ## Constraints
 
-Depart from Vienna (VIE) or Bratislava (BTS); final flight may also arrive in Budapest (BUD), with separately arranged ground transport home. Flights are nonstop, one adult, entire trip in July/August 2027. Stay 2–3 nights per distinct sightseeing city, up to 4 in larger cities. Exclude Amsterdam, Brussels/Charleroi, Stockholm. Prioritize routes under €30/leg; cap €40. Costs are fare snapshots, not bookings; optional bags, ground transport, food and hotels are not included. Time and price must be reconfirmed before buying.
+Depart from Vienna (VIE) or Bratislava (BTS); final flight may also arrive in Budapest (BUD), with separately arranged ground transport home. Flights are nonstop, one adult, entire trip in July/August 2027. Stay 2–3 nights per distinct sightseeing city, up to 4 in larger cities. Exclude Amsterdam, Brussels/Charleroi, Stockholm. Prioritize routes under €30/leg; new route cap strictly below €60. Costs are fare snapshots, not bookings; optional bags, ground transport, food and hotels are not included. Time and price must be reconfirmed before buying.
 
 ## Data
 

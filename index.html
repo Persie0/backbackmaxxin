@@ -25,7 +25,7 @@
       <div><h2>Viele Städte. Kleine Flugpreise.</h2><p>Entdecke günstige Direktflüge, kombiniere Reisestopps und filtere die recherchierten Routen nach deinen Vorstellungen. Ab Wien oder Bratislava, zurück nach Wien, Bratislava oder Budapest.</p></div>
       <div class="stats" aria-live="polite">
         <div><strong id="route-count">–</strong><span>Routen im Katalog</span></div>
-        <div><strong id="flight-count">–</strong><span>Flüge im Datensatz</span></div>
+        <div><strong id="flight-count">–</strong><span>Preisbeobachtungen</span></div>
         <div><strong id="metro-count">–</strong><span>Städte</span></div>
       </div>
     </section>
@@ -56,7 +56,7 @@
           </div>
           <div class="filter-group">
             <h3>Preis pro Person</h3>
-            <div class="two"><label class="field route-only">Gesamt max. (€)<input type="number" id="total" min="0" step="1" placeholder="Alle"></label><label class="field">Pro Flug max. (€)<input type="number" id="per-leg" min="0" step="0.01" value="40"></label></div>
+            <div class="two"><label class="field route-only">Gesamt max. (€)<input type="number" id="total" min="0" step="1" placeholder="Alle"></label><label class="field">Pro Flug max. (€)<input type="number" id="per-leg" min="0" step="0.01" value="59.99"></label></div>
             <label class="field">Fluggesellschaft<select id="airline"><option value="">Alle</option><option value="ryanair">Nur Ryanair</option><option value="wizz">Nur Wizz Air</option><option value="mixed" class="route-only">Beide Airlines</option></select></label>
           </div>
           <div class="filter-group route-only">
@@ -72,6 +72,8 @@
           </div>
           <div class="filter-group">
             <h3>Verifizierung</h3>
+            <label class="field">Preisprüfung<select id="price-status"><option value="checked">Nur aktuell geprüfte Preise</option><option value="partial">Teilweise / historisch</option><option value="unavailable">Nicht im Kalender / Aufenthalt geändert</option><option value="all">Alle Preisbeobachtungen</option></select></label>
+            <small>Aktuelle Suche: neue Flüge unter 60 €; 30/40 € per Preisfilter. Historische Preise können veraltet sein.</small>
             <label class="field">Datenstand<select id="verification"><option value="">Alle inkl. Kalenderpreise</option><option value="timed">Nur Flüge mit exakten Zeiten</option><option value="provisional">Nur mit offenen Zeitangaben</option></select></label>
             <small>Kalenderpreise sind tagesbezogene Airline-Angaben; sie müssen vor Buchung bestätigt werden.</small>
           </div>
