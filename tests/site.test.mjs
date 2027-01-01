@@ -1090,3 +1090,18 @@ test('Montenegro seat fares, overnight examples, airport halt and free ferry are
  assert(b.connections.every(f=>!f.route_eligible));
  assert.equal(b.routes.length,0);
 });
+
+test('Larnaca Gyumri, Balkan market fares and live SKY express Heraklion remain separate',()=>{
+ const b=readRaw('audit-batches/2027-01-01-ryanair-batch36-dubrovnik-dortmund-bergamo-greece');
+ const c=b.fare_checks.checks;
+ assert.deepEqual(c['wizz|LCA|LWN|2027-08-28'].slice(0,5),['advertised',17.99,'06:10',null,null]);
+ assert.equal(c['airserbia|BNX|BEG|2027-07-30'][1],36);
+ assert.equal(c['airserbia|BNX|BEG|2027-07-30'][0],'advertised');
+ assert.equal(c['transavia|NCE|ORY|2027-07-08'][1],38.42);
+ assert.equal(c['lot|WAW|IEG|2027-07-12'][1],20.41);
+ assert.deepEqual(c['skyexpress|HER|SKG|2027-07-05'].slice(0,5),['priced',49.69,'16:00','2027-07-05','17:10']);
+ assert.equal(Object.keys(c).filter(k=>k.startsWith('skyexpress|HER|SKG|')&&c[k][0]==='priced').length,18);
+ assert(c['skyexpress|HER|SKG|2027-07-05'][9].includes('Observed alternatives'));
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
+ assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
+});

@@ -1,0 +1,589 @@
+{
+  "snapshot": "2027-01-01 20:06 UTC; bounded prior audit updated with this batch",
+  "method": "Existing source-check official observed cohorts, plus indexed fare-check observations, as available; do not treat presence of priced row as exhaustive date survey. Explicit no-offer cohorts removed; route existence not guaranteed. This snapshot evaluates 76 known candidate direction-month gaps, not all potential airline routes; an official calendar check without a below-cap fare does not establish absence of flights.",
+  "wizz_candidate_directed_month_gaps": [
+    {
+      "origin": "BBU",
+      "destination": "BLL",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "BBU",
+      "destination": "BLL",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "BJV",
+      "destination": "BUD",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "BJV",
+      "destination": "BUD",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "BOJ",
+      "destination": "BUD",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "BSL",
+      "destination": "BTS",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "BSL",
+      "destination": "BTS",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "BSL",
+      "destination": "NAP",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "latest_check": "2027-01-01",
+      "status": "direct_calendar_observed"
+    },
+    {
+      "origin": "BTS",
+      "destination": "EVN",
+      "month": "2027-07",
+      "blocked_route_source": true,
+      "status": "official verification restricted; alternative public evidence only"
+    },
+    {
+      "origin": "BTS",
+      "destination": "KUT",
+      "month": "2027-07",
+      "blocked_route_source": true,
+      "status": "official verification restricted; alternative public evidence only"
+    },
+    {
+      "origin": "BTS",
+      "destination": "OSL",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "BTS",
+      "destination": "VAR",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "BUD",
+      "destination": "BJV",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "BUD",
+      "destination": "BOJ",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "BUD",
+      "destination": "DTM",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "BUD",
+      "destination": "ESB",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "BUD",
+      "destination": "EVN",
+      "month": "2027-07",
+      "blocked_route_source": true,
+      "status": "official verification restricted; alternative public evidence only"
+    },
+    {
+      "origin": "BUD",
+      "destination": "EVN",
+      "month": "2027-08",
+      "blocked_route_source": true,
+      "status": "official verification restricted; alternative public evidence only"
+    },
+    {
+      "origin": "BUD",
+      "destination": "GHV",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "BUD",
+      "destination": "HER",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "BUD",
+      "destination": "IST",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "BUD",
+      "destination": "JMK",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "BUD",
+      "destination": "JTR",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "BUD",
+      "destination": "KLX",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "BUD",
+      "destination": "QSR",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "BUD",
+      "destination": "TGM",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "CLJ",
+      "destination": "BLL",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "CLJ",
+      "destination": "BLL",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "DTM",
+      "destination": "BUD",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "ESB",
+      "destination": "BUD",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "EVN",
+      "destination": "BTS",
+      "month": "2027-07",
+      "blocked_route_source": true,
+      "status": "official verification restricted; alternative public evidence only"
+    },
+    {
+      "origin": "EVN",
+      "destination": "BTS",
+      "month": "2027-08",
+      "blocked_route_source": true,
+      "status": "official verification restricted; alternative public evidence only"
+    },
+    {
+      "origin": "EVN",
+      "destination": "BUD",
+      "month": "2027-07",
+      "blocked_route_source": true,
+      "status": "official verification restricted; alternative public evidence only"
+    },
+    {
+      "origin": "EVN",
+      "destination": "BUD",
+      "month": "2027-08",
+      "blocked_route_source": true,
+      "status": "official verification restricted; alternative public evidence only"
+    },
+    {
+      "origin": "EVN",
+      "destination": "LCA",
+      "month": "2027-07",
+      "blocked_route_source": true,
+      "status": "official verification restricted; alternative public evidence only"
+    },
+    {
+      "origin": "EVN",
+      "destination": "LCA",
+      "month": "2027-08",
+      "blocked_route_source": true,
+      "status": "official verification restricted; alternative public evidence only"
+    },
+    {
+      "origin": "EVN",
+      "destination": "NAP",
+      "month": "2027-07",
+      "blocked_route_source": true,
+      "status": "official verification restricted; alternative public evidence only"
+    },
+    {
+      "origin": "EVN",
+      "destination": "NAP",
+      "month": "2027-08",
+      "blocked_route_source": true,
+      "status": "official verification restricted; alternative public evidence only"
+    },
+    {
+      "origin": "GHV",
+      "destination": "BUD",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "HER",
+      "destination": "BUD",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "HER",
+      "destination": "BUD",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "IST",
+      "destination": "BUD",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "IST",
+      "destination": "BUD",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "JMK",
+      "destination": "BUD",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "JTR",
+      "destination": "BUD",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "JTR",
+      "destination": "BUD",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "KLX",
+      "destination": "BUD",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "KLX",
+      "destination": "BUD",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "KUT",
+      "destination": "BTS",
+      "month": "2027-07",
+      "blocked_route_source": true,
+      "status": "official verification restricted; alternative public evidence only"
+    },
+    {
+      "origin": "KUT",
+      "destination": "BTS",
+      "month": "2027-08",
+      "blocked_route_source": true,
+      "status": "official verification restricted; alternative public evidence only"
+    },
+    {
+      "origin": "LCA",
+      "destination": "EVN",
+      "month": "2027-07",
+      "blocked_route_source": true,
+      "status": "official verification restricted; alternative public evidence only"
+    },
+    {
+      "origin": "LCA",
+      "destination": "EVN",
+      "month": "2027-08",
+      "blocked_route_source": true,
+      "status": "official verification restricted; alternative public evidence only"
+    },
+    {
+      "origin": "NAP",
+      "destination": "EVN",
+      "month": "2027-07",
+      "blocked_route_source": true,
+      "status": "official verification restricted; alternative public evidence only"
+    },
+    {
+      "origin": "NAP",
+      "destination": "EVN",
+      "month": "2027-08",
+      "blocked_route_source": true,
+      "status": "official verification restricted; alternative public evidence only"
+    },
+    {
+      "origin": "NCE",
+      "destination": "BTS",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "NCE",
+      "destination": "BTS",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "NCE",
+      "destination": "NAP",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "latest_check": "2027-01-01",
+      "status": "direct_calendar_observed"
+    },
+    {
+      "origin": "OHD",
+      "destination": "BTS",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "OHD",
+      "destination": "BTS",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "OSL",
+      "destination": "BTS",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "OSL",
+      "destination": "BTS",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "OTP",
+      "destination": "BLL",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "OTP",
+      "destination": "BLL",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "PMI",
+      "destination": "NAP",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "latest_check": "2027-01-01",
+      "status": "direct_calendar_observed"
+    },
+    {
+      "origin": "PMO",
+      "destination": "NAP",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "latest_check": "2027-01-01",
+      "status": "direct_calendar_observed"
+    },
+    {
+      "origin": "PRN",
+      "destination": "BTS",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "QSR",
+      "destination": "BUD",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "SJJ",
+      "destination": "BTS",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "SJJ",
+      "destination": "BTS",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "TGD",
+      "destination": "BTS",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "TGD",
+      "destination": "BTS",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "TGM",
+      "destination": "BUD",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "VAR",
+      "destination": "BTS",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "VAR",
+      "destination": "BTS",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "VNO",
+      "destination": "BLL",
+      "month": "2027-07",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    },
+    {
+      "origin": "VNO",
+      "destination": "BLL",
+      "month": "2027-08",
+      "blocked_route_source": false,
+      "status": "open candidate, source unverified"
+    }
+  ],
+  "wizz_origin_inventory_next": [
+    "DTM",
+    "CTA",
+    "VLC",
+    "NCE",
+    "PMI",
+    "GHV",
+    "BEG",
+    "OHD",
+    "PRN",
+    "CRA",
+    "SCV",
+    "FMM",
+    "TRN",
+    "BSL",
+    "BVA",
+    "EIN"
+  ],
+  "no_repeat": [
+    "GLA to/from FCO/MXP no matching target-month offers",
+    "VIE origin not selectable/base closed",
+    "RIX closed/no route selector",
+    "AAR no Wizz origin",
+    "EIN closed through July 18",
+    "KUT and EVN official verification wall not bypassed",
+    "BUD route finder full page previously stalled"
+  ],
+  "other_carrier_hubs": [
+    "Air Serbia BEG/INI",
+    "Air Montenegro TGD/TIV",
+    "Croatia Airlines ZAG/SPU/DBV",
+    "SKY express and Aegean ATH/SKG",
+    "Transavia France ORY/NTE/LYS/MRS/MPL/NCE/TLS plus RTM",
+    "Aer Lingus DUB/BHD",
+    "LOT WAW/POZ/WRO/LUZ/RZE",
+    "Pegasus/AJet SAW/ADB/ESB",
+    "Nordic independent comparison OSL/BGO/TRD/SVG/TOS/HEL/CPH"
+  ],
+  "known_candidate_gap_count": 76,
+  "matched_this_batch": 4,
+  "still_unresolved_in_snapshot": 72,
+  "wizz_origin_inventory_completed_since_snapshot": [
+    "NAP",
+    "BGY",
+    "LCA"
+  ],
+  "other_carrier_recent": "This batch adds explicit Balkan/Transavia/LOT market dates and SKY express selected HER–SKG. Further route-level gaps remain; previous samples not exhaustively audited."
+}
