@@ -861,3 +861,15 @@ test('Rome direct calendars, regional French and Baltic fares and Heraklion over
  assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,39);
  assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
 });
+
+test('Lithuania excludes expired half-off and transfer-only products, keeps seasonal ferry historical fares separate',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-lithuania-rail-ferry.json',import.meta.url),'utf8')).rail;
+ const f=b.connections.find(x=>x.from_name==='Vilnius'&&x.to_name==='Kaunas'&&x.price!==null);
+ assert.equal(f.price,5.16);assert.equal(f.date,null);
+ assert.equal(b.connections.find(x=>x.from_name==='Kaunas'&&x.to_name==='Vilnius'&&x.price!==null).price,5.16);
+ assert.equal(b.connections.find(x=>x.from_name==='Klaipėda'&&x.to_name==='Nida'&&x.price!==null).price,21.95);
+ assert(b.connections.filter(x=>x.operator==='Dreverna harbour').every(x=>x.price===11&&!x.route_eligible));
+ assert(!b.connections.some(x=>x.operator==='LTG Link'&&[x.from_name,x.to_name].includes('Riga')&&[x.from_name,x.to_name].includes('Jelgava')));
+ assert(b.routes.every(x=>x.some_times_unconfirmed&&x.flight_count>0&&x.rail_count>0));
+ assert.equal(b.routes.length,6);
+});
