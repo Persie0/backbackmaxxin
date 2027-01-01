@@ -22,7 +22,7 @@ test('catalogue resolves every route flight ID and airport location',()=>{
     assert(airportPoint(c.airports,f.destination),f.destination);
     assert(Number.isFinite(f.price)&&f.price>=0&&f.price<60,f.id);
     assert(f.date>='2027-07-01'&&f.date<='2027-08-31',f.id);
-    assert(['ryanair','wizz','vueling','norwegian','volotea','aegean','airbaltic','sas','easyjet','eurowings','transavia','tapairportugal','jet2','lot','pegasus','croatiaairlines','aireuropa','aircorsica','smartwings','skyexpress','binter','canaryfly','ajet','sunexpress','airmontenegro','aeroitalia','itaairways','iberia','airserbia','aerlingus'].includes(airlineKey(f.airline)),f.id);
+    assert(['ryanair','wizz','vueling','norwegian','volotea','aegean','airbaltic','sas','easyjet','eurowings','transavia','tapairportugal','jet2','lot','pegasus','croatiaairlines','aireuropa','aircorsica','smartwings','skyexpress','binter','canaryfly','ajet','sunexpress','airmontenegro','aeroitalia','itaairways','iberia','tarom','airserbia','aerlingus'].includes(airlineKey(f.airline)),f.id);
     assert(safeBookingUrl(f).startsWith('https://'),f.id);
   }
   for(const r of allRoutes){
@@ -1325,4 +1325,15 @@ test('Armenia maps verified train stops without turning old tariffs or seasonal 
  assert(!b.connections.some(f=>[f.from_name,f.to_name].includes('Erasx')));
  assert(b.stations['rail:AYGEVAN']&&b.stations['rail:AYGEVANHALT']&&b.stations['rail:ARARATST']&&b.stations['rail:ARARATHALT']);
  assert.equal(b.routes.length,0);
+});
+
+test('TAROM regional flights have their own carrier filter, official booking host and aircraft-specific bag caveat',()=>{
+ const b=readRaw('audit-batches/2027-01-01-ryanair-batch45-cuneo-dole-forli-balkan');const c=b.fare_checks.checks;
+ assert.equal(airlineKey('TAROM'),'tarom');
+ assert.equal(safeBookingUrl({airline:'TAROM',booking_url:'https://example.test/'}),'https://www.tarom.ro/');
+ assert.deepEqual(c['tarom|OMR|OTP|2027-07-20'].slice(0,5),['advertised',18.01,null,null,null]);
+ assert(c['tarom|OMR|OTP|2027-07-20'][9].includes('35×30×20'));
+ assert(c['tarom|RMO|OTP|2027-07-07'][9].includes('BMEIA Moldova level 3'));
+ assert.deepEqual(c['airserbia|INI|LJU|2027-07-24'].slice(0,5),['advertised',25.21,null,null,null]);
+ assert(!b.flights.some(f=>['TAROM','Air Serbia'].includes(f.airline)));
 });
