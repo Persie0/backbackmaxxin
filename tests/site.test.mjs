@@ -1147,3 +1147,17 @@ test('Bosnia summer Neretva railway preserves weekend restriction and historical
  assert(!b.connections.some(f=>f.mode==='ferry'));
  assert.equal(b.routes.length,0);
 });
+
+test('Home reverse Wizz estimates preserve exchange rates and Eindhoven closure',()=>{
+ const b=readRaw('audit-batches/2027-01-01-ryanair-batch38-eindhoven-home-wizz');
+ const c=b.fare_checks.checks;
+ assert.deepEqual(c['wizz|BSL|BTS|2027-07-02'].slice(0,5),['advertised',52.11,'08:10',null,null]);
+ assert(c['wizz|BSL|BTS|2027-07-02'][9].includes('Original CHF 47.99'));
+ assert.equal(c['wizz|GHV|BUD|2027-07-01'][1],18.51);
+ assert(c['wizz|GHV|BUD|2027-07-01'][9].includes('Original RON 99'));
+ assert.deepEqual(c['wizz|PRN|TRS|2027-07-17'].slice(0,5),['advertised',29.99,null,null,null]);
+ assert.equal(c['norwegian|CPH|MUC|2027-07-28'][1],57.62);
+ assert(!Object.keys(c).some(k=>k.includes('|EIN|')&&k.slice(-10)<='2027-07-18'&&['priced','advertised'].includes(c[k][0])));
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
+ assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,1);
+});
