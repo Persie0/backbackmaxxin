@@ -783,3 +783,14 @@ test('Gdansk PLN calendars and German GBP advertising keep prices and evidence s
  assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
  assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
 });
+
+test('Norway maps Oslo summer works, free local crossings and unpriced coastal corridors',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-norway-rail-ferry.json',import.meta.url),'utf8')).rail;
+ assert(b.connections.some(x=>x.mode==='rail'&&x.notes.includes('Oslo S closed 17 July')));
+ assert(b.connections.filter(x=>x.price===0).length>=300);
+ assert(b.connections.filter(x=>x.price===0).every(x=>x.day_trip_only&&!x.route_eligible));
+ assert(b.connections.filter(x=>['Havila Voyages','Hurtigruten'].includes(x.operator)).every(x=>x.price===null&&!x.route_eligible));
+ const f=b.connections.find(x=>x.operator==='Vy / Flåmsbana');
+ assert.equal(f.local_fare,399);assert.equal(f.local_currency,'NOK');assert.equal(f.price,37.67);
+ assert.equal(b.routes.length,0);
+});
