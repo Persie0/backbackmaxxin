@@ -253,12 +253,62 @@ function renderDetail(){
     target.append(el('p','','Einzelverbindung aus dem recherchierten Katalog. Für einen vollständigen Reiseplan die Ansicht Reiserouten verwenden.'));
   }
 }
+// Keep ordinary page scrolling intact until the map is focused. Trackpad
+// pinch is delivered as Ctrl+wheel by Chromium/Firefox, even without focus.
+function installMapGestures(instance,container){
+  let wheelDelta=0,wheelDeadline=0;
+  container.addEventListener('wheel',event=>{
+    const pinch=event.ctrlKey||event.metaKey;
+    if(!pinch&&!container.matches(':focus-within')){wheelDelta=0;return;}
+    event.preventDefault();
+    const now=performance.now();
+    if(now>wheelDeadline)wheelDelta=0;
+    wheelDeadline=now+180;
+    const scale=event.deltaMode===1?16:event.deltaMode===2?container.clientHeight:1;
+    wheelDelta-=event.deltaY*scale;
+    const threshold=pinch?20:60;
+    const steps=Math.trunc(wheelDelta/threshold);
+    if(!steps)return;
+    wheelDelta%=threshold;
+    const next=Math.max(instance.getMinZoom(),Math.min(instance.getMaxZoom(),instance.getZoom()+Math.sign(steps)));
+    if(next!==instance.getZoom())instance.setZoomAround(instance.mouseEventToContainerPoint(event),next,{animate:false});
+  },{passive:false});
+  container.addEventListener('pointerdown',event=>{
+    // Do not steal focus from accessible markers, popups or zoom buttons.
+    const interactive=event.target.closest('a,button,input,select,[tabindex]');
+    if(!interactive||interactive===container){container.focus({preventScroll:true});}
+  });
+  container.addEventListener('keydown',event=>{
+    // Explicit modern key handling also works on laptops whose plus key is
+    // Shift+=. Leave arrow navigation to Leaflet's native keyboard handler.
+    if(event.target!==container||event.ctrlKey||event.metaKey||event.altKey)return;
+    if(['+','=','Add','-','_','Subtract'].includes(event.key)){
+      event.preventDefault();event.stopPropagation();
+      const delta=['-','_','Subtract'].includes(event.key)?-1:1;
+      instance.setZoom(instance.getZoom()+delta,{animate:false});
+    }
+  });
+}
+function toggleMapSize(){
+  if(!map)return;
+  const expanded=document.querySelector('.workspace').classList.toggle('map-expanded');
+  const control=$('expand-map');
+  control.setAttribute('aria-pressed',String(expanded));
+  control.textContent=expanded?'Normalansicht':'Großansicht';
+  // Resize without resetting the pan/zoom or current selected route/city.
+  requestAnimationFrame(()=>{
+    map?.invalidateSize({pan:false});
+    if(expanded)document.querySelector('.visual').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  });
+}
 function initMap(){
   if(map)return true;
   if(!window.L){$('map').hidden=true;$('map-fallback').hidden=false;return false;} const probe=el('div','leaflet-pane');probe.style.visibility='hidden';document.body.append(probe);const leafletCss=getComputedStyle(probe).position==='absolute';probe.remove();if(!leafletCss){$('map').hidden=true;$('map-fallback').hidden=false;return false;}
   try{
     $('map').hidden=false;$('map-fallback').hidden=true;
-    map=window.L.map('map',{scrollWheelZoom:false,keyboard:true,worldCopyJump:true}).setView([46,16],4);
+    map=window.L.map('map',{scrollWheelZoom:false,keyboard:true,touchZoom:true,worldCopyJump:true}).setView([46,16],4);
+    installMapGestures(map,$('map'));
+    $('expand-map').disabled=false;
     window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende'}).addTo(map);
     layer=window.L.layerGroup().addTo(map);
     if(window.ResizeObserver)new ResizeObserver(()=>map?.invalidateSize({pan:false})).observe($('map'));
@@ -354,6 +404,7 @@ function wire(){
   $('city-only-matching').addEventListener('change',()=>{cityOnlyMatching=$('city-only-matching').checked;refresh(true,true);});
   $('more').addEventListener('click',()=>{shown+=30;renderList();resultCount();});
   $('fit').addEventListener('click',()=>{selectedLeg=0;drawMap(true)});
+  $('expand-map').addEventListener('click',toggleMapSize);
   const filterToggle=button('Einblenden / ausblenden','outline',()=>{const parent=document.querySelector('.filters');const hidden=parent.classList.toggle('collapsed');filterToggle.setAttribute('aria-expanded',String(!hidden));filterToggle.textContent=hidden?'Filter einblenden':'Filter ausblenden';});filterToggle.id='filter-toggle';filterToggle.setAttribute('aria-controls','filters');filterToggle.setAttribute('aria-expanded','true');filterToggle.textContent='Filter ausblenden';document.querySelector('.filter-head').append(filterToggle);
 }
 wire();

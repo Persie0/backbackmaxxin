@@ -92,7 +92,7 @@
         <button id="more" class="more" type="button" hidden>Weitere Ergebnisse anzeigen</button>
       </section>
       <section class="visual" aria-labelledby="map-title">
-        <div class="map-head"><div><h2 id="map-title">Route auf der Karte</h2><p id="map-description">Flughafenpositionen · Linien schematisch</p></div><button id="fit" type="button" class="outline">Einpassen</button></div>
+        <div class="map-head"><div><h2 id="map-title">Route auf der Karte</h2><p id="map-description">Flughafenpositionen · Linien schematisch</p></div><div class="map-actions"><button id="fit" type="button" class="outline" aria-controls="map">Einpassen</button><button id="expand-map" type="button" class="outline" aria-controls="map" aria-pressed="false" disabled>Großansicht</button></div></div>
         <div class="city-controls" id="city-controls" hidden>
           <div class="city-fields">
             <label class="field">Heimatflughafen / -stadt<select id="city-home"><option value="">Alle Flughäfen</option><option value="VIE">Wien (VIE)</option><option value="BTS">Bratislava (BTS)</option><option value="BUD">Budapest (BUD)</option><option value="VIE,BTS">Wien oder Bratislava</option><option value="VIE,BUD">Wien oder Budapest</option><option value="BTS,BUD">Bratislava oder Budapest</option><option value="VIE,BTS,BUD">Alle drei Heimatflughäfen</option></select></label>
@@ -102,7 +102,8 @@
           <label class="check city-match"><input type="checkbox" id="city-only-matching"> Nur Städte mit passenden Verbindungen anzeigen</label>
           <p id="city-selection" role="status">Wähle einen Punkt auf der Karte.</p>
         </div>
-        <div id="map" aria-label="Interaktive Flugroutenkarte" role="region"></div>
+        <p id="map-controls-help" class="map-controls-help">Karte anklicken oder per Tab fokussieren: Touchpad/Mausrad und +/− zoomen, Pfeiltasten verschieben. Mit zwei Fingern auf dem Touchdisplay aufziehen.</p>
+        <div id="map" aria-label="Interaktive Flugroutenkarte" aria-describedby="map-controls-help" role="region" tabindex="0"></div>
         <div id="map-fallback" class="map-fallback" hidden>Die Karte konnte nicht geladen werden. Alle Flughäfen und Flüge sind unten weiterhin verfügbar.</div>
         <div class="legend" id="route-legend"><span><i class="swatch ryan"></i>Ryanair</span><span><i class="swatch wizz"></i>Wizz Air</span><span><i class="swatch other-airline"></i>Andere Airlines</span><span><i class="swatch rail"></i>Bahn</span><span><i class="swatch ferry"></i>Fähre</span><span><i class="swatch provisional"></i>Offene Zeitangabe</span><span><i class="swatch transfer"></i>Flughafentransfer</span></div>
         <div class="legend" id="city-legend" hidden><span><i class="city-dot-key available"></i>Passende Verbindungen</span><span><i class="city-dot-key muted"></i>Keine passenden Verbindungen</span><span><i class="city-dot-key selected"></i>Ausgewählt</span></div>

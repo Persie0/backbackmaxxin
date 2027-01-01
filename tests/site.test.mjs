@@ -369,3 +369,10 @@ test('Slovakia free ferry and Tatras rail remain distinct from unknown fares',as
  assert.equal(tatras?.price,4);assert(!m.flights.some(x=>x.from_city==='LEVOCA'&&x.mode==='rail'));
  assert(m.routes.some(r=>r.catalog_id==='SK-003'&&r.modes.includes('ferry')&&r.modes.includes('rail')));
 });
+
+test('map offers expanded layout and focus-aware keyboard/trackpad controls',()=>{
+ const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8'),js=fs.readFileSync(new URL('../site.js',import.meta.url),'utf8'),css=fs.readFileSync(new URL('../site.css',import.meta.url),'utf8');
+ assert(html.includes('id="expand-map"')&&html.includes('aria-describedby="map-controls-help"')&&html.includes('tabindex="0"'));
+ assert(js.includes('touchZoom:true')&&js.includes("container.addEventListener('wheel'")&&js.includes("container.addEventListener('keydown'")&&js.includes("container.matches(':focus-within')"));
+ assert(css.includes('clamp(420px,64vh,720px)')&&css.includes('.workspace.map-expanded'));
+});
