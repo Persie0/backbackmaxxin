@@ -693,3 +693,16 @@ test('Ireland retains Galway published seasonal timings and separates Kerry sigh
  assert(b.connections.filter(x=>x.from_name==='Manulla Junction'||x.to_name==='Manulla Junction').every(x=>!x.route_eligible));
  assert.equal(b.routes.length,0);
 });
+
+test('Sofia calendar, Baltic cached fares and Lyon overnight arrivals preserve evidence',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-ryanair-batch22-sofia-baltic-volotea.json',import.meta.url),'utf8'));
+ const c=b.fare_checks.checks;
+ assert.deepEqual(c['wizz|SOF|FCO|2027-07-12'].slice(0,5),['advertised',17.99,'18:55',null,null]);
+ assert.deepEqual(c['volotea|LYS|VLC|2027-07-02'].slice(0,5),['priced',37,'11:25','2027-07-02','13:10']);
+ assert.equal(c['volotea|BRI|LYS|2027-07-02'][3],'2027-07-03');
+ assert(c['norwegian|TLL|OSL|2027-08-19'][9].includes('explicitly displayed IATA codes'));
+ assert(c['airbaltic|RIX|TMP|2027-07-18'][0]==='advertised');
+ assert.equal(Object.keys(c).filter(k=>k.startsWith('volotea|')&&c[k][0]==='priced').length,94);
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
+ assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
+});
