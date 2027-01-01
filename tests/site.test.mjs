@@ -1377,3 +1377,13 @@ test('Morocco distinguishes train station, airport and ferry terminal, date-unkn
  assert(!b.connections.some(f=>f.mode==='ferry'&&f.price>=60));
  assert.equal(b.routes.length,0);
 });
+
+test('Lyon–Heraklion official prices preserve next-day arrival and regional advertisements remain unpriced-time',()=>{
+ const b=readRaw('audit-batches/2027-01-01-ryanair-batch47-genoa-girona-granada');const c=b.fare_checks.checks;
+ assert.deepEqual(c['volotea|HER|LYS|2027-07-06'].slice(0,5),['priced',33.91,'23:40','2027-07-07','01:55']);
+ assert.deepEqual(c['volotea|LYS|HER|2027-08-31'].slice(0,5),['priced',37,'19:00','2027-08-31','23:05']);
+ assert(c['volotea|LYS|HER|2027-08-31'][9].includes('Same-day arrival'));
+ assert.deepEqual(c['volotea|SXB|TLS|2027-07-25'].slice(0,5),['advertised',44.42,null,null,null]);
+ assert(!Object.keys(c).some(k=>k.startsWith('condor|')));
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
+});
