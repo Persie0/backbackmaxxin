@@ -1447,3 +1447,14 @@ test('Calvi and Toulon regional fares are separate physical airport advertisemen
  assert(Object.values(c).every(x=>x[0]==='advertised'&&x[2]===null));
  assert.equal(b.routes.length,0);
 });
+
+test('Strasbourg–Málaga selected fares remain distinct from Vueling cached fares; all three home airports described',()=>{
+ const b=readRaw('audit-batches/2027-01-01-ryanair-batch51-calvi-istanbul-jersey-mykonos');const c=b.fare_checks.checks;
+ assert.equal(Object.keys(c).filter(k=>k.startsWith('volotea|')).length,28);
+ assert.deepEqual(c['volotea|SXB|AGP|2027-07-03'].slice(0,5),['priced',41.11,'17:50','2027-07-03','20:35']);
+ assert.deepEqual(c['volotea|AGP|SXB|2027-08-28'].slice(0,5),['priced',46.26,'21:10','2027-08-28','23:55']);
+ assert(Object.entries(c).filter(([k])=>k.startsWith('vueling|')).every(([,v])=>v[0]==='advertised'&&v[2]===null));
+ assert.equal(b.routes.length,0);
+ assert.match(readRaw('summary').criteria.start,/VIE, BTS or BUD/);
+ assert.match(fs.readFileSync(new URL('../index.html',import.meta.url),'utf8'),/Start und Rückkehr in Wien, Bratislava oder Budapest/);
+});
