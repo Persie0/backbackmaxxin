@@ -730,3 +730,15 @@ test('Romanian RON calendar, LOT and Eurowings advertisements and selected Volot
  assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
  assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
 });
+
+test('Sweden free road ferries remain local and Wasaline summer tariff has a limited season',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-sweden-rail-ferry.json',import.meta.url),'utf8')).rail;
+ const f=b.connections.find(x=>x.operator==='Wasaline'&&x.price===47);
+ assert(f.notes.includes('8 Aug')||f.notes.includes('8 August'));
+ assert.equal(f.route_eligible,false);
+ assert(b.connections.filter(x=>x.operator==='Trafikverket Färjerederiet'&&x.price===0).length>=82);
+ assert(b.connections.filter(x=>x.operator==='Trafikverket Färjerederiet'&&x.price===0).every(x=>x.day_trip_only&&!x.route_eligible));
+ assert(b.connections.every(f=>['rail','ferry'].includes(f.mode)));
+ assert(b.connections.filter(x=>x.from_name==='Stockholm'||x.to_name==='Stockholm').every(x=>!x.route_eligible));
+ assert.equal(b.routes.length,0);
+});
