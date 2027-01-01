@@ -1337,3 +1337,17 @@ test('TAROM regional flights have their own carrier filter, official booking hos
  assert.deepEqual(c['airserbia|INI|LJU|2027-07-24'].slice(0,5),['advertised',25.21,null,null,null]);
  assert(!b.flights.some(f=>['TAROM','Air Serbia'].includes(f.airline)));
 });
+
+test('Georgia retains winter train prices, source-only international restrictions and distinct Kutaisi interchanges',()=>{
+ const b=readRaw('audit-batches/2027-01-01-georgia-rail-ferry').rail;
+ assert.equal(b.connections.length,1367);
+ assert.equal(b.connections.filter(f=>f.price!==null).length,3);
+ assert.equal(Object.keys(b.stations).length,62);
+ assert(b.connections.every(f=>f.mode==='rail'&&!f.route_eligible&&f.date===null));
+ assert(b.connections.some(f=>f.from_name==='Tbilisi'&&f.to_name==='Batumi'&&f.price===13.15&&f.local_fare===36&&f.local_currency==='GEL'));
+ assert(b.connections.some(f=>f.from_name==='Tbilisi'&&f.to_name==='Kutaisi International Airport'&&f.price===5.48&&f.local_fare===15&&f.notes.includes('2027-01-05')));
+ assert(b.connections.some(f=>f.from_name==='Tbilisi'&&f.to_name==='Kutaisi International Airport'&&f.price===12.42&&f.local_fare===34));
+ assert(b.stations['rail:KUT']&&b.stations['rail:KUTRAIL']&&b.stations['rail:RIONI']&&b.stations['rail:BORJOMIPARKI']&&b.stations['rail:BORJOMI']);
+ assert(!b.connections.some(f=>[f.from_name,f.to_name].some(n=>/Baku|Bakuriani|Sachkhere/.test(n))));
+ assert.equal(b.routes.length,0);
+});
