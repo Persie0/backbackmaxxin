@@ -1,0 +1,614 @@
+{
+  "schema": 1,
+  "updated": "2027-01-01",
+  "status": "in_progress",
+  "scope": "All countries with flight airports; worthwhile city, town and scenic sightseeing train stops in both directions. Country list expands with flight audit. Existing rail price floors are not verified summer bookings.",
+  "countries": [
+    {
+      "country": "AT",
+      "airport_codes": [
+        "KLU",
+        "LNZ",
+        "SZG",
+        "VIE"
+      ],
+      "existing_rail_city_codes": [
+        "rail:BREGENZ",
+        "rail:GRZ",
+        "rail:INN",
+        "rail:KLU",
+        "rail:LNZ",
+        "rail:SZG",
+        "rail:VIE",
+        "rail:VILLACH"
+      ],
+      "status": "pending"
+    },
+    {
+      "country": "AL",
+      "airport_codes": [
+        "TIA"
+      ],
+      "existing_rail_city_codes": [],
+      "status": "pending"
+    },
+    {
+      "country": "AM",
+      "airport_codes": [
+        "EVN"
+      ],
+      "existing_rail_city_codes": [],
+      "status": "pending"
+    },
+    {
+      "country": "BA",
+      "airport_codes": [
+        "BNX",
+        "SJJ"
+      ],
+      "existing_rail_city_codes": [],
+      "status": "pending"
+    },
+    {
+      "country": "BG",
+      "airport_codes": [
+        "BOJ",
+        "PDV",
+        "SOF",
+        "VAR"
+      ],
+      "existing_rail_city_codes": [],
+      "status": "pending"
+    },
+    {
+      "country": "CY",
+      "airport_codes": [
+        "PFO"
+      ],
+      "existing_rail_city_codes": [],
+      "status": "pending"
+    },
+    {
+      "country": "CZ",
+      "airport_codes": [
+        "BRQ",
+        "OSR",
+        "PRG"
+      ],
+      "existing_rail_city_codes": [
+        "rail:BRQ",
+        "rail:OSR",
+        "rail:PRG"
+      ],
+      "status": "pending"
+    },
+    {
+      "country": "DE",
+      "airport_codes": [
+        "BER",
+        "CGN",
+        "DTM",
+        "FKB",
+        "FMM",
+        "FMO",
+        "HAM",
+        "HHN",
+        "LBC",
+        "NRN",
+        "NUE",
+        "STR"
+      ],
+      "existing_rail_city_codes": [
+        "rail:BER",
+        "rail:CGN",
+        "rail:DUS",
+        "rail:FRA",
+        "rail:HAM",
+        "rail:LEJ",
+        "rail:MUC",
+        "rail:STR"
+      ],
+      "status": "pending"
+    },
+    {
+      "country": "DK",
+      "airport_codes": [
+        "AAR",
+        "BLL",
+        "CPH"
+      ],
+      "existing_rail_city_codes": [
+        "rail:AAL",
+        "rail:AAR",
+        "rail:CPH",
+        "rail:ODE",
+        "rail:RANDERS"
+      ],
+      "status": "pending"
+    },
+    {
+      "country": "ES",
+      "airport_codes": [
+        "ACE",
+        "AGP",
+        "ALC",
+        "BCN",
+        "BIO",
+        "CDT",
+        "EAS",
+        "FUE",
+        "GRO",
+        "GRX",
+        "IBZ",
+        "LCG",
+        "LEI",
+        "LPA",
+        "MAD",
+        "MAH",
+        "OVD",
+        "PMI",
+        "REU",
+        "RMU",
+        "SCQ",
+        "SDR",
+        "SVQ",
+        "TFS",
+        "VGO",
+        "VIT",
+        "VLC",
+        "ZAZ"
+      ],
+      "existing_rail_city_codes": [
+        "rail:AGP",
+        "rail:ALC",
+        "rail:BCN",
+        "rail:EAS",
+        "rail:MAD",
+        "rail:SVQ",
+        "rail:VGO",
+        "rail:VLC",
+        "rail:ZAZ"
+      ],
+      "status": "pending"
+    },
+    {
+      "country": "FI",
+      "airport_codes": [
+        "HEL"
+      ],
+      "existing_rail_city_codes": [],
+      "status": "pending"
+    },
+    {
+      "country": "FR",
+      "airport_codes": [
+        "BIQ",
+        "BSL",
+        "BVA",
+        "BVE",
+        "BZR",
+        "CCF",
+        "EGC",
+        "FNI",
+        "LDE",
+        "LIG",
+        "LIL",
+        "LRH",
+        "MRS",
+        "NCE",
+        "NTE",
+        "ORY",
+        "PGF",
+        "PIS",
+        "RDZ",
+        "TLS",
+        "TUF"
+      ],
+      "existing_rail_city_codes": [
+        "rail:BAYONNE",
+        "rail:BIQ",
+        "rail:BOD",
+        "rail:LIL",
+        "rail:LYS",
+        "rail:MPL",
+        "rail:MRS",
+        "rail:NCE",
+        "rail:NTE",
+        "rail:PARIS"
+      ],
+      "status": "pending"
+    },
+    {
+      "country": "GB",
+      "airport_codes": [
+        "ABZ",
+        "BFS",
+        "BHD",
+        "BHX",
+        "BOH",
+        "BRS",
+        "CWL",
+        "EDI",
+        "EMA",
+        "GLA",
+        "LBA",
+        "LGW",
+        "LPL",
+        "LTN",
+        "MAN",
+        "NCL",
+        "NQY",
+        "PIK",
+        "STN"
+      ],
+      "existing_rail_city_codes": [
+        "rail:BFS",
+        "rail:BHX",
+        "rail:EDI",
+        "rail:LBA",
+        "rail:LONDON",
+        "rail:LPL",
+        "rail:MAN",
+        "rail:NCL"
+      ],
+      "status": "pending"
+    },
+    {
+      "country": "GE",
+      "airport_codes": [
+        "KUT"
+      ],
+      "existing_rail_city_codes": [],
+      "status": "pending"
+    },
+    {
+      "country": "GR",
+      "airport_codes": [
+        "AOK",
+        "ATH",
+        "CFU",
+        "CHQ",
+        "EFL",
+        "HER",
+        "JMK",
+        "JSI",
+        "JTR",
+        "KGS",
+        "KLX",
+        "LXS",
+        "PVK",
+        "RHO",
+        "SKG",
+        "ZTH"
+      ],
+      "existing_rail_city_codes": [],
+      "status": "pending"
+    },
+    {
+      "country": "HR",
+      "airport_codes": [
+        "DBV",
+        "OSI",
+        "PUY",
+        "RJK",
+        "SPU",
+        "ZAD",
+        "ZAG"
+      ],
+      "existing_rail_city_codes": [
+        "rail:RJK",
+        "rail:ZAG"
+      ],
+      "status": "pending"
+    },
+    {
+      "country": "HU",
+      "airport_codes": [
+        "BUD"
+      ],
+      "existing_rail_city_codes": [
+        "rail:BUD",
+        "rail:GYOR"
+      ],
+      "status": "pending"
+    },
+    {
+      "country": "IE",
+      "airport_codes": [
+        "DUB",
+        "KIR",
+        "NOC",
+        "ORK",
+        "SNN"
+      ],
+      "existing_rail_city_codes": [
+        "rail:DUB",
+        "rail:GALWAY",
+        "rail:KILKENNY",
+        "rail:KILLARNEY",
+        "rail:LIMERICK",
+        "rail:ORK",
+        "rail:SLIGO",
+        "rail:WATERFORD"
+      ],
+      "status": "pending"
+    },
+    {
+      "country": "IT",
+      "airport_codes": [
+        "AHO",
+        "AOI",
+        "BDS",
+        "BGY",
+        "BLQ",
+        "BRI",
+        "CAG",
+        "CIA",
+        "CRV",
+        "CTA",
+        "FCO",
+        "FLR",
+        "FRL",
+        "GOA",
+        "MXP",
+        "NAP",
+        "OLB",
+        "PEG",
+        "PMF",
+        "PMO",
+        "PSA",
+        "PSR",
+        "QSR",
+        "REG",
+        "RMI",
+        "SUF",
+        "TPS",
+        "TRN",
+        "TRS",
+        "TSF",
+        "VCE",
+        "VRN"
+      ],
+      "existing_rail_city_codes": [
+        "rail:BLQ",
+        "rail:BRI",
+        "rail:CTA",
+        "rail:FLR",
+        "rail:LUCCA",
+        "rail:MILAN",
+        "rail:NAP",
+        "rail:PISTOIA",
+        "rail:PMO",
+        "rail:PSA",
+        "rail:ROME",
+        "rail:TRN",
+        "rail:TRS",
+        "rail:UDINE",
+        "rail:VENICE",
+        "rail:VRN"
+      ],
+      "status": "pending"
+    },
+    {
+      "country": "LT",
+      "airport_codes": [
+        "KUN",
+        "VNO"
+      ],
+      "existing_rail_city_codes": [
+        "rail:VNO"
+      ],
+      "status": "pending"
+    },
+    {
+      "country": "LU",
+      "airport_codes": [
+        "LUX"
+      ],
+      "existing_rail_city_codes": [],
+      "status": "pending"
+    },
+    {
+      "country": "LV",
+      "airport_codes": [
+        "RIX"
+      ],
+      "existing_rail_city_codes": [
+        "rail:RIX"
+      ],
+      "status": "pending"
+    },
+    {
+      "country": "MA",
+      "airport_codes": [
+        "AGA",
+        "ERH",
+        "ESU",
+        "FEZ",
+        "NDR",
+        "OUD",
+        "OZZ",
+        "RAK",
+        "RBA",
+        "TNG"
+      ],
+      "existing_rail_city_codes": [],
+      "status": "pending"
+    },
+    {
+      "country": "MD",
+      "airport_codes": [
+        "RMO"
+      ],
+      "existing_rail_city_codes": [],
+      "status": "pending"
+    },
+    {
+      "country": "ME",
+      "airport_codes": [
+        "TGD"
+      ],
+      "existing_rail_city_codes": [],
+      "status": "pending"
+    },
+    {
+      "country": "MK",
+      "airport_codes": [
+        "OHD",
+        "SKP"
+      ],
+      "existing_rail_city_codes": [],
+      "status": "pending"
+    },
+    {
+      "country": "MT",
+      "airport_codes": [
+        "MLA"
+      ],
+      "existing_rail_city_codes": [],
+      "status": "pending"
+    },
+    {
+      "country": "NL",
+      "airport_codes": [
+        "EIN"
+      ],
+      "existing_rail_city_codes": [],
+      "status": "pending"
+    },
+    {
+      "country": "NO",
+      "airport_codes": [
+        "BGO",
+        "OSL",
+        "TRF"
+      ],
+      "existing_rail_city_codes": [
+        "rail:OSLO"
+      ],
+      "status": "pending"
+    },
+    {
+      "country": "PL",
+      "airport_codes": [
+        "BZG",
+        "GDN",
+        "KRK",
+        "KTW",
+        "LCJ",
+        "LUZ",
+        "POZ",
+        "RZE",
+        "SZY",
+        "SZZ",
+        "WAW",
+        "WMI",
+        "WRO"
+      ],
+      "existing_rail_city_codes": [
+        "rail:KRK",
+        "rail:KTW",
+        "rail:WARSAW",
+        "rail:WRO"
+      ],
+      "status": "pending"
+    },
+    {
+      "country": "PT",
+      "airport_codes": [
+        "FAO",
+        "FNC",
+        "LIS",
+        "OPO"
+      ],
+      "existing_rail_city_codes": [
+        "rail:OPO"
+      ],
+      "status": "pending"
+    },
+    {
+      "country": "RO",
+      "airport_codes": [
+        "BBU",
+        "CLJ",
+        "GHV",
+        "IAS",
+        "OTP",
+        "TGM"
+      ],
+      "existing_rail_city_codes": [],
+      "status": "pending"
+    },
+    {
+      "country": "SE",
+      "airport_codes": [
+        "GOT"
+      ],
+      "existing_rail_city_codes": [
+        "rail:GOT"
+      ],
+      "status": "pending"
+    },
+    {
+      "country": "SK",
+      "airport_codes": [
+        "BTS",
+        "KSC"
+      ],
+      "existing_rail_city_codes": [
+        "rail:BTS",
+        "rail:KSC",
+        "rail:STUROVO"
+      ],
+      "status": "pending"
+    },
+    {
+      "country": "TR",
+      "airport_codes": [
+        "ESB",
+        "IST"
+      ],
+      "existing_rail_city_codes": [],
+      "status": "pending"
+    },
+    {
+      "country": "XK",
+      "airport_codes": [
+        "PRN"
+      ],
+      "existing_rail_city_codes": [],
+      "status": "pending"
+    }
+  ],
+  "sightseeing_leads": [
+    {
+      "country": "AT",
+      "name": "Hallstatt",
+      "status": "schedule_and_transfer_verified_fare_pending",
+      "source": "https://www.oebb.at/de/fahrplan/fahrplanbilder",
+      "details": "2027 timetable line 170 East Salzkammergut: Attnang-Puchheim – Gmunden – Bad Ischl – Hallstatt – Bad Aussee – Stainach-Irdning – Selzthal. Hallstatt station across lake; published ferry €4 single, €8 same-day return, cash only, 7 minutes, last village→station 17:45 and station→village 18:30 in published 2027 PDFs. Train price not independently verified yet.",
+      "ferry_tariff_source": "https://hallstattschifffahrt.at/en/",
+      "ferry_station_schedule": "https://hallstattschifffahrt.at/uploads/downloads/Fahrplan-Bahnhof-2027.pdf",
+      "ferry_market_schedule": "https://hallstattschifffahrt.at/uploads/downloads/Fahrplan-Markt-2027.pdf",
+      "station_source": "https://bahnhof.oebb.at/de/oberoesterreich/hallstatt",
+      "tourism_source": "https://www.hallstatt.net/service-eng/anreise-en-US/austria-by-rail/"
+    },
+    {
+      "country": "GB",
+      "name": "Glasgow – Edinburgh",
+      "status": "both_direction_advance_floor_verified_not_summer",
+      "details": "ScotRail direct both ways average 67 minutes. Trainline advertises £12.10 advance one-way each direction; ECB 0.833 GBP/EUR ~€14.53, no July/August checkout; operator £16.80 return not single. Add two indicative corridors and mixed paths in rail batch, no fake timed rail leg.",
+      "outbound_schedule": "https://www.scotrail.co.uk/train-times/glasgow-queen-street-to-edinburgh-waverley",
+      "return_schedule": "https://www.scotrail.co.uk/train-times/edinburgh-waverley-to-glasgow-queen-street",
+      "outbound_fare": "https://www.thetrainline.com/train-times/glasgow-queen-street-to-edinburgh",
+      "return_fare": "https://www.thetrainline.com/train-times/edinburgh-to-glasgow-queen-street",
+      "airport_transfer": "https://www.edinburghairport.com/transport-links/buses-and-coaches/glasgow-bus-links"
+    }
+  ],
+  "remaining": [
+    "Research and add dated or indicative fare connections and sightseeing station nodes per country, including scenic small towns, not just airport metros.",
+    "Austria first: extend line 170 Gmunden, Bad Ischl, Hallstatt, Bad Aussee, and other scenic lines.",
+    "UK: add both directions Glasgow–Edinburgh and other sightseeing routes.",
+    "Expand as new countries appear; document countries with no passenger rail or future schedule blockers."
+  ]
+}
