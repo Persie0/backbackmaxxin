@@ -1,0 +1,23 @@
+import fs from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import { mergeAuditBatches, enrich, createStartupProjection, createFullProjection } from '../model.js';
+const source=new URL('../data/',import.meta.url);
+const read=async n=>JSON.parse(await fs.readFile(new URL(n,source),'utf8'));
+const [f,r,a,s,c,rail,index]=await Promise.all(['flights','routes','airports','summary','fare-checks','rail','audit-index'].map(n=>read(n+'.json')));
+if(index.schema!==1||!Array.isArray(index.batches)||index.batches.some(p=>!/^audit-batches\/[a-zA-Z0-9_-]+\.json$/.test(p)))throw Error('Invalid audit index');
+const m=mergeAuditBatches({flights:f,routes:r,airports:a,checks:c,rail},await Promise.all(index.batches.map(read)));
+const catalog=enrich(m.flights,m.routes,m.airports,m.checks,m.rail);
+const projection=createStartupProjection(catalog,s?.updated||r.updated||f.updated||'',c?.coverage);
+const target=process.argv[2]||fileURLToPath(new URL('startup-v1.json',source));
+const hash=value=>createHash('sha256').update(value).digest('hex');
+const fullProjection=createFullProjection(catalog,'');
+// The token changes if either trip metadata OR any individual record changes.
+projection.snapshotToken=hash(JSON.stringify(projection)+':'+hash(JSON.stringify(fullProjection.flights)));
+fullProjection.snapshotToken=projection.snapshotToken;
+const full=JSON.stringify(fullProjection)+'\n';
+projection.fullPath='catalogue-v1-'+hash(full).slice(0,24)+'.json';
+await fs.writeFile(path.join(path.dirname(target),projection.fullPath),full);
+await fs.writeFile(target,JSON.stringify(projection)+'\n');
+console.log('Projected',projection.routes.rows.length,'routes',projection.legs.rows.length,'unique resolved legs',projection.metadata.flightCount,'full individual links');

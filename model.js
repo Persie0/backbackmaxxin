@@ -208,37 +208,51 @@ export function graphEdges(flights){
 
 // A city may use several airports. Put one dot at a real representative
 // airport (the one with most observed flights), not an invented city centre.
-export function cityCatalogue(flights,airports,filtered=flights,direction='inbound'){
-  const groups=new Map();
-  function get(f,side){
-    const from=side==='from',airport=from?f.origin:f.destination;
-    const code=cityKey(f[side+'_city']||airport);
-    if(!code||!airportPoint(airports,airport))return null;
-    if(!groups.has(code))groups.set(code,{code,name:displayCity(code,f[side+'_name']||airport),frequency:new Map(),incoming:0,outgoing:0,matching:0,minPrice:null});
-    return {group:groups.get(code),airport};
+// A compact reusable basis preserves airport frequency, ordering and the
+// original first-seen city name; counts/prices are calculated from each filter.
+export function createCityBasis(flights,airports,routeLegs=[]){
+  const groups=new Map(),keys=new Set();
+  for(const f of flights){
+    const key=fareKey(f);if(keys.has(key))continue;keys.add(key);
+    addCityFrequency(groups,airports,f);
   }
-  for(const f of uniqueBy(flights,fareKey)){
-    for(const side of ['from','to']){
-      const item=get(f,side);if(!item)continue;
-      item.group.frequency.set(item.airport,(item.group.frequency.get(item.airport)||0)+1);
-    }
+  return {groups:[...groups.values()].map(g=>({...g,frequency:[...g.frequency]})),
+    representedRouteKeys:[...new Set(routeLegs.map(fareKey).filter(k=>keys.has(k)))]};
+}
+function addCityFrequency(groups,airports,f){
+  for(const side of ['from','to']){
+    const airport=side==='from'?f.origin:f.destination,code=cityKey(f[side+'_city']||airport);
+    if(!code||!airportPoint(airports,airport))continue;
+    if(!groups.has(code))groups.set(code,{code,name:displayCity(code,f[side+'_name']||airport),frequency:new Map()});
+    const freq=groups.get(code).frequency;
+    freq.set(airport,(freq.get(airport)||0)+1);
+  }
+}
+export function cityCatalogueFromBasis(basis,airports,filtered=[],direction='inbound',extraLegs=[]){
+  const groups=new Map(basis.groups.map(g=>[g.code,{...g,frequency:new Map(g.frequency),incoming:0,outgoing:0,matching:0,minPrice:null}]));
+  if(extraLegs.length){
+    const keys=new Set(basis.representedRouteKeys);
+    for(const f of extraLegs){const k=fareKey(f);if(keys.has(k))continue;keys.add(k);addCityFrequency(groups,airports,f);}
   }
   for(const f of filtered){
     const from=cityKey(f.from_city||f.origin),to=cityKey(f.to_city||f.destination);
-    if(groups.has(from))groups.get(from).outgoing++;
-    if(groups.has(to))groups.get(to).incoming++;
+    if(groups.has(from))groups.get(from).outgoing=(groups.get(from).outgoing||0)+1;
+    if(groups.has(to))groups.get(to).incoming=(groups.get(to).incoming||0)+1;
     const relevant=new Set(direction==='inbound'?[to]:direction==='outbound'?[from]:[from,to]);
     for(const code of relevant){
       const g=groups.get(code);if(!g)continue;
-      g.matching++;
+      g.matching=(g.matching||0)+1;
       const price=numberOrNull(f.price);
       if(price!=null&&(g.minPrice==null||price<g.minPrice))g.minPrice=price;
     }
   }
   return [...groups.values()].map(g=>{
     const codes=[...g.frequency].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([code])=>code);
-    return {code:g.code,name:g.name,airports:codes,airport:codes[0],point:airportPoint(airports,codes[0]),incoming:g.incoming,outgoing:g.outgoing,matching:g.matching,minPrice:g.minPrice};
+    return {code:g.code,name:g.name,airports:codes,airport:codes[0],point:airportPoint(airports,codes[0]),incoming:g.incoming||0,outgoing:g.outgoing||0,matching:g.matching||0,minPrice:g.minPrice??null};
   }).sort((a,b)=>a.name.localeCompare(b.name,'de')||a.code.localeCompare(b.code));
+}
+export function cityCatalogue(flights,airports,filtered=flights,direction='inbound'){
+  return cityCatalogueFromBasis(createCityBasis(flights,airports),airports,filtered,direction);
 }
 
 export function flightsForCity(flights,code,direction='inbound'){
@@ -323,8 +337,9 @@ export function tripsForCity(tripData,code,direction='inbound'){
 
 // The city dropdown, marker counts, minimum prices and result list use the
 // same exact set of eligible whole journeys for the selected direction.
-export function tripCityCatalogue(flights,airports,tripData,direction='inbound'){
-  return cityCatalogue([...flights,...tripData.legs],airports,tripData.legs,direction).flatMap(city=>{
+export function tripCityCatalogue(flights,airports,tripData,direction='inbound',basis=null){
+  const cities=basis?cityCatalogueFromBasis(basis,airports,tripData.legs,direction,tripData.legs):cityCatalogue([...flights,...tripData.legs],airports,tripData.legs,direction);
+  return cities.flatMap(city=>{
     const trips=tripsForCity(tripData,city.code,direction);
     if(!trips.length)return [];
     return [{...city,incoming:tripsForCity(tripData,city.code,'inbound').length,outgoing:tripsForCity(tripData,city.code,'outbound').length,matching:trips.length,minPrice:trips.reduce((min,r)=>Math.min(min,r.total),Infinity)}];
@@ -365,4 +380,77 @@ export function calendarMonth(month){
   const [y,m]=month.split('-').map(Number);if(m<1||m>12)return [];
   const pad=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7,days=new Date(Date.UTC(y,m,0)).getUTCDate();
   return [...Array(pad).fill(null),...Array.from({length:days},(_,i)=>month+'-'+String(i+1).padStart(2,'0'))];
+}
+
+// The startup projection is a derived, versioned snapshot, not a replacement
+// for the immutable raw audit files. Keep every resolved route and its legs.
+export const STARTUP_SCHEMA=1;
+export function catalogueMetadata(c){
+  const routeLegs=[...new Set(c.routes.flatMap(r=>r.legsResolved))];
+  const aps=new Set(),carriers=new Set(),operators=new Set();
+  for(const f of c.flights){
+    aps.add(f.origin);aps.add(f.destination);
+    if(isSurface(f)){if(f.operator)operators.add(f.operator);}else carriers.add(airlineKey(f.airline));
+  }
+  return {flightCount:c.flights.length,airportCodes:[...aps],carriers:[...carriers],operators:[...operators],
+    basis:createCityBasis(c.flights,c.airports,routeLegs)};
+}
+// Column dictionaries remove repeated route metadata, city arrays and leg
+// provenance without discarding fields. -1 denotes an absent property.
+function packRecords(records){
+  const keys=[...new Set(records.flatMap(Object.keys))],values=keys.map(()=>[]),indices=keys.map(()=>new Map());
+  const rows=records.map(record=>keys.map((key,i)=>{
+    const value=record[key];if(value===undefined)return -1;
+    const token=JSON.stringify(value);
+    if(!indices[i].has(token)){indices[i].set(token,values[i].length);values[i].push(value);}
+    return indices[i].get(token);
+  }));
+  return {keys,values,rows};
+}
+function unpackRecords(p){
+  if(!Array.isArray(p?.keys)||!Array.isArray(p.values)||p.values.length!==p.keys.length||
+    p.keys.some(k=>typeof k!=='string'||['__proto__','constructor','prototype'].includes(k))||
+    new Set(p.keys).size!==p.keys.length||p.values.some(v=>!Array.isArray(v))||!Array.isArray(p.rows))throw Error('Invalid startup table');
+  return p.rows.map(row=>{
+    if(!Array.isArray(row)||row.length!==p.keys.length)throw Error('Invalid startup row');
+    const result={};for(let i=0;i<row.length;i++){
+      const n=row[i];if(n===-1)continue;
+      if(!Number.isInteger(n)||n<0||n>=p.values[i].length)throw Error('Invalid startup table index');
+      result[p.keys[i]]=p.values[i][n];
+    }return result;
+  });
+}
+export function createStartupProjection(c,stamp,coverage){
+  const legs=[],legIndex=new Map();
+  const routes=c.routes.map(r=>({...r,legsResolved:r.legsResolved.map(f=>{
+    if(!legIndex.has(f)){legIndex.set(f,legs.length);legs.push(f);}
+    return legIndex.get(f);
+  })}));
+  return {schema:STARTUP_SCHEMA,stamp,coverage,unresolved:c.unresolved,airports:c.airports,
+    cityNames:[...c.cityNames],metadata:catalogueMetadata(c),legs:packRecords(legs),routes:packRecords(routes)};
+}
+export function decodeStartupProjection(p){
+  if(p?.schema!==STARTUP_SCHEMA||
+    !Array.isArray(p.cityNames)||!Array.isArray(p.metadata?.basis?.groups)||
+    !Array.isArray(p.metadata?.basis?.representedRouteKeys)||!Array.isArray(p.metadata?.airportCodes)||
+    !Array.isArray(p.metadata?.carriers)||!Array.isArray(p.metadata?.operators)||
+    !Number.isInteger(p.metadata?.flightCount)||!p.airports||typeof p.airports!=='object')throw Error('Invalid startup projection');
+  const legs=unpackRecords(p.legs);
+  const routes=unpackRecords(p.routes).map(r=>{
+    if(!Array.isArray(r.legsResolved)||!r.legsResolved.length||r.legsResolved.some(i=>!Number.isInteger(i)||i<0||i>=legs.length)||!Array.isArray(r.cityCodes))throw Error('Invalid startup route');
+    return {...r,legsResolved:r.legsResolved.map(i=>legs[i])};
+  });
+  const published=p.fullPath!==undefined||p.snapshotToken!==undefined;
+  if(published&&(!/^catalogue-v1-[0-9a-f]{24}\.json$/.test(p.fullPath??'')||!/^([0-9a-f]{64})$/.test(p.snapshotToken??'')))throw Error('Invalid full catalogue reference');
+  return {routes,airports:p.airports,cityNames:new Map(p.cityNames),unresolved:p.unresolved,metadata:p.metadata,stamp:p.stamp,coverage:p.coverage,flights:null,fullPath:p.fullPath,snapshotToken:p.snapshotToken};
+}
+
+export function createFullProjection(c,snapshotToken){
+  return {schema:STARTUP_SCHEMA,snapshotToken,flights:packRecords(c.flights)};
+}
+export function decodeFullProjection(p,startup){
+  if(p?.schema!==STARTUP_SCHEMA||!startup.snapshotToken||p.snapshotToken!==startup.snapshotToken)throw Error('Complete catalogue snapshot differs from startup; reload page');
+  const flights=unpackRecords(p.flights);
+  if(flights.length!==startup.metadata.flightCount||flights.some(f=>!f.id||!f.origin||!f.destination))throw Error('Invalid complete catalogue');
+  return {...startup,flights};
 }

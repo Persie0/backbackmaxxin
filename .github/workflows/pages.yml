@@ -36,6 +36,9 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: actions/configure-pages@v5
       - name: Prepare hashed static site
         run: |
@@ -43,9 +46,10 @@ jobs:
           cp index.html site.css site.js model.js _site/
           cp data/flights.json data/routes.json data/airports.json data/summary.json data/fare-checks.json data/rail.json data/audit-index.json _site/data/
           cp -r data/audit-batches _site/data/
+          node tools/build-startup.mjs _site/data/startup-v1.json
           model_version="$(sha256sum _site/model.js | cut -c1-12)"
           sed -i "s|from './model.js'|from './model.js?v=${model_version}'|" _site/site.js
-          for name in flights routes airports summary fare-checks rail audit-index; do
+          for name in flights routes airports summary fare-checks rail audit-index startup-v1; do
             version="$(sha256sum "_site/data/$name.json" | cut -c1-12)"
             sed -i "s|data/$name.json'|data/$name.json?v=${version}'|g" _site/site.js
           done

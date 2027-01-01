@@ -49,3 +49,9 @@ Die Prüfung läuft in Batches weiter: alle erreichbaren Flughäfen, beide Richt
 - [Glasgow / Prestwick audit, 1 Jan 2027](reports/2027-01-01-glasgow-coverage.md): both airports, both directions, 76 monthly Ryanair calendars and 44 origin windows. The coverage ledger includes a resumable airport/month/source queue; `tools/scan_ryanair_audit.py` reads pending Ryanair tasks in bounded batches.
 
 - [Dublin, Kraków and Warsaw-Modlin audit](reports/2027-01-01-dublin-krakow-modlin.md): all 66 Ryanair three-day windows, including full pagination for Dublin, 1,254 new dated fares; Wizz Vienna source and Glasgow reverse-direction checks. New audit data is appended in immutable shards.
+
+### Static site performance
+
+GitHub Pages builds a versioned `data/startup-v1.json` from the exact published audit data. It contains every resolved journey, its original IDs, exact prices, times, booking links and route legs, plus the full catalogue's city/airport frequency basis and filter metadata. The complete individual-flight/rail/ferry catalogue is generated separately with a content-addressed filename and matching snapshot token. It is fetched only when opening **Einzelverbindungen & Netz** or disabling **Nur Städte, die Teil einer kompletten Reise sind**. The first request never silently presents a partial network as complete. A failed or outdated network snapshot can be retried; complete routes remain available independently.
+
+Raw evidence, audit batches and reports remain authoritative and unchanged. For local testing, run `node tools/build-startup.mjs` before starting your static web server; without generated files the site falls back to the original raw-data loader. Run `npm test` for full/compact model, route/filter, city representative, and individual record parity checks. Generated JSON projections are intentionally not committed.

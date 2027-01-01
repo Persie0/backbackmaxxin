@@ -1,4 +1,4 @@
-import {DATE_FROM,DATE_TO,normalize,airlineKey,airlineLabel,isTimed,numberOrNull,groupKey,groupResults,calendarMonth,mergeAuditBatches,displayCity,dateLabel,shortDate,euro,enrich,filterRoutes,filterFlights,sortRoutes,sortFlights,safeBookingUrl,airportPoint,graphEdges,fareStateLabel,cityCatalogue,flightsForCity,nearestCityPoint,homeConnectedFlights,visibleCityGroups,homeAirportSet,tripCityConnections,tripsForCity,tripCityCatalogue,isRail,isFerry,isSurface,transportKey,transportLabel} from './model.js';
+import {DATE_FROM,DATE_TO,normalize,airlineKey,airlineLabel,isTimed,numberOrNull,groupKey,groupResults,calendarMonth,mergeAuditBatches,displayCity,dateLabel,shortDate,euro,enrich,filterRoutes,filterFlights,sortRoutes,sortFlights,safeBookingUrl,airportPoint,graphEdges,fareStateLabel,cityCatalogue,flightsForCity,nearestCityPoint,homeConnectedFlights,visibleCityGroups,homeAirportSet,tripCityConnections,tripsForCity,tripCityCatalogue,isRail,isFerry,isSurface,transportKey,transportLabel,cityCatalogueFromBasis,catalogueMetadata,decodeStartupProjection,decodeFullProjection} from './model.js';
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=String(text);return n;};
 const append=(target,...children)=>target.append(...children.filter(Boolean));
@@ -9,6 +9,7 @@ const color=f=>COLORS[airlineKey(f.airline)]||COLORS.other;
 const modeCount=legs=>[legs.filter(f=>!isSurface(f)).length+' Flüge',legs.filter(isRail).length+' Züge',legs.filter(isFerry).length+' Fähren'].filter(s=>!s.startsWith('0 ')).join(' · ');
 const railDuration=f=>f.duration_min!=null?'ca. '+Math.floor(f.duration_min/60)+' h '+(f.duration_min%60)+' min':'Fahrtdauer offen';
 const costLabel=f=>f.price==null?'Preis offen':['advertised','indicative'].includes(f.fareState)?'ab '+euro(f.price):euro(f.price);
+let fullLoad=null,fullLoadError=null;
 let catalogue=null, selectedId=null, view='routes', shown=30, results=[], map=null, layer=null, selectedLeg=0, graphMode=false, mapBounds=null, selectedCity='', cityGroups=[], cityBaseFlights=[], cityOnlyMatching=false, groups=[], openGroupKey=null, calendarDate=null, calendarSelectedMonth=null;
 const includeSet=new Set(),excludeSet=new Set();
 const val=id=>$(id).value;
@@ -23,22 +24,23 @@ const airportLabel=code=>String(code).startsWith('ferry:')?(catalogue?.airports?
 const portText=code=>String(code).startsWith('ferry:')?'Fähre · '+(catalogue?.airports?.[code]?.name||String(code).slice(6)):String(code).startsWith('rail:')?'Bahn · '+String(code).slice(5):code;
 function fillOptions(element,items,placeholder){
   const keep=element.value;
-  element.replaceChildren(new Option(placeholder,''));
-  for(const [key,name] of items)element.append(new Option(name,key));
+  const options=document.createDocumentFragment();options.append(new Option(placeholder,''));
+  for(const [key,name] of items)options.append(new Option(name,key));element.replaceChildren(options);
   if(Array.from(element.options).some(o=>o.value===keep))element.value=keep;
 }
 function populate(){
-  const cities=[...catalogue.cityNames].filter(([code])=>catalogue.routes.some(r=>r.cityCodes.includes(code))).sort((a,b)=>a[1].localeCompare(b[1],'de'));
+  const routeCityCodes=new Set(catalogue.routes.flatMap(r=>r.cityCodes));
+  const cities=[...catalogue.cityNames].filter(([code])=>routeCityCodes.has(code)).sort((a,b)=>a[1].localeCompare(b[1],'de'));
   fillOptions($('include'),cities.map(([k,n])=>[k,n+' ('+k+')']),'Stadt hinzufügen …');
   fillOptions($('exclude'),cities.map(([k,n])=>[k,n+' ('+k+')']),'Stadt ausschließen …');
-  const aps=[...new Set(catalogue.flights.flatMap(f=>[f.origin,f.destination]))].sort((a,b)=>airportLabel(a).localeCompare(airportLabel(b),'de')||a.localeCompare(b));
+  const aps=[...catalogue.metadata.airportCodes].sort((a,b)=>airportLabel(a).localeCompare(airportLabel(b),'de')||a.localeCompare(b));
   const formatted=aps.map(code=>[code,airportLabel(code)+(/^(rail|ferry):/.test(String(code))?'':' ('+code+')')]);
   fillOptions($('origin'),formatted,'Alle');fillOptions($('destination'),formatted,'Alle');
-  const carriers=[...new Set(catalogue.flights.filter(f=>!isSurface(f)).map(f=>airlineKey(f.airline)))].sort((a,b)=>airlineLabel(a).localeCompare(airlineLabel(b),'de'));
+  const carriers=[...catalogue.metadata.carriers].sort((a,b)=>airlineLabel(a).localeCompare(airlineLabel(b),'de'));
   fillOptions($('airline'),[...carriers.map(k=>[k,'Nur '+airlineLabel(k)]),['mixed','Ryanair + Wizz Air'],['multi','Mehrere Airlines']],'Alle');
-  const operators=[...new Set(catalogue.flights.filter(isSurface).map(f=>f.operator).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));
+  const operators=[...catalogue.metadata.operators].sort((a,b)=>a.localeCompare(b,'de'));
   fillOptions($('rail-operator'),operators.map(o=>[o,o]),'Alle');
-  const allCities=cityCatalogue(catalogue.flights,catalogue.airports,[]);
+  const allCities=cityCatalogueFromBasis(catalogue.metadata.basis,catalogue.airports,[]);
   fillOptions($('city-select'),allCities.map(c=>[c.code,c.name+' · '+c.airports.map(portText).join(', ')]),'Stadt auf der Karte wählen …');
 }
 function renderChips(){
@@ -142,6 +144,7 @@ function select(id,userInitiated=false){
 }
 function refresh(resetLimit=true,fit=true){
   if(!catalogue)return;
+  if(!isRouteView()&&!catalogue.flights){showFullLoad();return;}
   if(resetLimit)shown=30;
   const f=values();
   if(view==='cities'){
@@ -149,7 +152,7 @@ function refresh(resetLimit=true,fit=true){
     const restricted=homeAirportSet(home).size>0;
     const tripData=tripOnly?tripCityConnections(catalogue.routes,f,home):null;
     cityBaseFlights=tripOnly?[]:homeConnectedFlights(filterFlights(catalogue.flights,f),home);
-    cityGroups=tripOnly?tripCityCatalogue(catalogue.flights,catalogue.airports,tripData,direction):visibleCityGroups(cityCatalogue(catalogue.flights,catalogue.airports,cityBaseFlights,direction),home,direction,onlyMatching);
+    cityGroups=tripOnly?tripCityCatalogue(null,catalogue.airports,tripData,direction,catalogue.metadata.basis):visibleCityGroups(cityCatalogueFromBasis(catalogue.metadata.basis,catalogue.airports,cityBaseFlights,direction),home,direction,onlyMatching);
     $('city-home-label').textContent=tripOnly?'Start der Reise':'Heimatflughafen / -stadt';
     const startLabel=restricted?[...homeAirportSet(home)].join(' / '):'VIE / BTS / BUD';
     $('city-trip-help').textContent=tripOnly?'Komplette Reisen ab '+startLabel+' mit Rückkehr nach VIE, BTS oder BUD. Alle Etappen und der Gesamtpreis werden angezeigt · '+fmtInt(tripData.trips.length)+' passende Reisen.':'Alle recherchierten Einzelverbindungen, auch ohne komplette Reise.';
@@ -433,21 +436,51 @@ function wire(){
   $('expand-map').addEventListener('click',toggleMapSize);
   const filterToggle=button('Einblenden / ausblenden','outline',()=>{const parent=document.querySelector('.filters');const hidden=parent.classList.toggle('collapsed');filterToggle.setAttribute('aria-expanded',String(!hidden));filterToggle.textContent=hidden?'Filter einblenden':'Filter ausblenden';});filterToggle.id='filter-toggle';filterToggle.setAttribute('aria-controls','filters');filterToggle.setAttribute('aria-expanded','true');filterToggle.textContent='Filter ausblenden';document.querySelector('.filter-head').append(filterToggle);
 }
+function displayCatalogue(){
+  $('route-count').textContent=fmtInt(catalogue.routes.length);$('flight-count').textContent=fmtInt(catalogue.metadata.flightCount);$('metro-count').textContent=fmtInt(catalogue.cityNames.size);
+  const stamp=catalogue.stamp,coverage=catalogue.coverage;
+  $('updated').textContent='Recherche: '+(stamp?dateLabel(String(stamp).slice(0,10)):'Datum offen')+(coverage?' · '+fmtInt(coverage.existing_priced)+' / '+fmtInt(coverage.existing_unique_dates)+' alte Flugdaten neu bepreist':'')+(catalogue.unresolved?' · '+catalogue.unresolved+' nicht auflösbare Routen':'');
+}
+async function loadFullCatalogue(){
+  const [f,r,a,s,c,rail,manifest]=await Promise.all([json('data/flights.json'),json('data/routes.json'),json('data/airports.json'),json('data/summary.json').catch(()=>null),json('data/fare-checks.json'),json('data/rail.json'),json('data/audit-index.json')]);
+  if(manifest.schema!==1||!Array.isArray(manifest.batches))throw Error('Invalid audit index');
+  const batches=await Promise.all(manifest.batches.map(path=>{
+    if(!/^audit-batches\/[a-zA-Z0-9_-]+\.json$/.test(path))throw Error('Invalid audit batch path');
+    return json('data/'+path);
+  }));
+  const merged=mergeAuditBatches({flights:f,routes:r,airports:a,checks:c,rail},batches);
+  const complete=enrich(merged.flights,merged.routes,merged.airports,merged.checks,merged.rail);
+  return {...complete,metadata:catalogueMetadata(complete),stamp:s?.updated||r.updated||f.updated||'',coverage:c?.coverage};
+}
+function showFullLoad(){
+  // Never present a compact route projection as the complete flight network.
+  results=[];groups=[];cityGroups=[];cityBaseFlights=[];selectedId=null;openGroupKey=null;
+  $('export').disabled=true;$('more').hidden=true;$('detail').replaceChildren();layer?.clearLayers();
+  $('map-description').textContent=fullLoadError?'Verbindungskatalog nicht verfügbar':'Vollständiger Verbindungskatalog wird geladen …';
+  if(view==='cities'){$('city-select').replaceChildren(new Option('Verbindungen werden geladen …',''));$('city-selection').textContent='Vollständige Einzelverbindungen werden geladen …';}
+  const error=Boolean(fullLoadError),notice=el('div','empty'+(error?' load-error':''));
+  $('result-count').textContent=error?'Verbindungen konnten nicht geladen werden':'Einzelverbindungen werden geladen …';
+  append(notice,el('strong','',error?'Der vollständige Katalog konnte nicht geladen werden.':'Vollständiger Verbindungskatalog wird geladen …'),
+    el('p','','Komplette Reisen bleiben im Routenreiter verfügbar.'));
+  if(error)notice.append(button('Erneut versuchen','more',()=>{fullLoadError=null;refresh();}),button('Seite neu laden','outline',()=>location.reload()));
+  $('list').replaceChildren(notice);
+  if(fullLoad||error)return;
+  const startup=catalogue;
+  // Published full snapshots are content-addressed and tied to the exact
+  // startup token; a stale/missing file must never mix catalogues.
+  const loading=startup.fullPath?json('data/'+startup.fullPath).then(p=>decodeFullProjection(p,startup)):loadFullCatalogue();
+  fullLoad=loading.then(complete=>{
+    catalogue=complete;displayCatalogue();populate();syncRouteFilters();refresh(true,true);
+  }).catch(e=>{fullLoadError=e;console.error(e);if(!isRouteView())showFullLoad();}).finally(()=>{fullLoad=null;});
+}
 wire();
 (async()=>{
   try{
-    const [f,r,a,s,c,rail,manifest]=await Promise.all([json('data/flights.json'),json('data/routes.json'),json('data/airports.json'),json('data/summary.json').catch(()=>null),json('data/fare-checks.json'),json('data/rail.json'),json('data/audit-index.json')]);
-    if(manifest.schema!==1||!Array.isArray(manifest.batches))throw Error('Invalid audit index');
-    const batches=await Promise.all(manifest.batches.map(path=>{
-      if(!/^audit-batches\/[a-zA-Z0-9_-]+\.json$/.test(path))throw Error('Invalid audit batch path');
-      return json('data/'+path);
-    }));
-    const merged=mergeAuditBatches({flights:f,routes:r,airports:a,checks:c,rail},batches);
-    catalogue=enrich(merged.flights,merged.routes,merged.airports,merged.checks,merged.rail);
-    $('route-count').textContent=fmtInt(catalogue.routes.length);$('flight-count').textContent=fmtInt(catalogue.flights.length);$('metro-count').textContent=fmtInt(catalogue.cityNames.size);
-    const stamp=s?.updated||r.updated||f.updated||'';
-    $('updated').textContent='Recherche: '+(stamp?dateLabel(String(stamp).slice(0,10)):'Datum offen')+(c?.coverage?' · '+fmtInt(c.coverage.existing_priced)+' / '+fmtInt(c.coverage.existing_unique_dates)+' alte Flugdaten neu bepreist':'')+(catalogue.unresolved?' · '+catalogue.unresolved+' nicht auflösbare Routen':'');
-    populate();refresh();
+    // Build-time projection is optional; local raw checkout and failed cached
+    // projections both fall back to the original authoritative audit data.
+    try{catalogue=decodeStartupProjection(await json('data/startup-v1.json'));}
+    catch(e){catalogue=await loadFullCatalogue();}
+    displayCatalogue();populate();syncRouteFilters();refresh();
     window.addEventListener('load',()=>{if(!map&&window.L)drawMap(true)},{once:true});
   }catch(e){$('updated').textContent='Daten konnten nicht geladen werden';$('result-count').textContent='Fehler beim Laden';const error=el('div','empty load-error');append(error,el('strong','','Katalog konnte nicht geladen werden.'),el('p','','Seite neu laden oder Daten auf GitHub prüfen.'),button('Neu laden','more',()=>location.reload()));$('list').replaceChildren(error);$('map').hidden=true;$('map-fallback').hidden=false;console.error(e);}
 })();
