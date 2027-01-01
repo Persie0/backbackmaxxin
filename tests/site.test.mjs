@@ -1416,3 +1416,11 @@ test('Israel passenger transport research is archive-only under the current trav
  assert.equal(b.routes.length,0);
  assert.equal(Object.keys(b.stations).length,0);
 });
+
+test('Naples–Skiathos selected direct prices preserve local timezone-aware times',()=>{
+ const b=readRaw('audit-batches/2027-01-01-ryanair-batch49-heraklion-hahn-iasi-ibiza');const c=b.fare_checks.checks;
+ assert.equal(Object.keys(c).filter(k=>k.startsWith('volotea|')).length,21);
+ assert.deepEqual(c['volotea|JSI|NAP|2027-07-01'].slice(0,5),['priced',30.83,'13:55','2027-07-01','14:40']);
+ assert.deepEqual(c['volotea|NAP|JSI|2027-08-19'].slice(0,5),['priced',33.91,'15:10','2027-08-19','17:45']);
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
+});
