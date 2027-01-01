@@ -515,3 +515,16 @@ test('Italy coverage maps scenic stops and preserves ferry base caps as unknown 
  assert(!b.connections.some(x=>x.from_name==='Ivrea'&&x.to_name==='Aosta'));
  assert(b.routes.length===3&&b.routes.every(r=>r.flight_count>0&&r.rail_count>0&&r.some_times_unconfirmed));
 });
+
+test('Scandinavian local currency and Scottish easyJet fares remain provisional; Aer Lingus is filterable',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-ryanair-batch15-nordic-pairs-scotland.json',import.meta.url),'utf8'));
+ const c=b.fare_checks.checks,w=c['wizz|BGO|GDN|2027-08-03'],e=c['easyjet|CDG|ABZ|2027-08-20'],a=c['aerlingus|DUB|ABZ|2027-08-04'];
+ assert.deepEqual(w.slice(0,5),['advertised',26.34,null,null,null]);
+ assert(w[9].includes('279 NOK')&&w[9].includes('not EUR checkout'));
+ assert.deepEqual(e.slice(0,5),['advertised',49.15,null,null,null]);
+ assert(e[9].includes('2 people')&&e[9].includes('1-adult quote not verified'));
+ assert(a[0]==='advertised'&&a[1]===55.22);
+ assert.equal(airlineKey('Aer Lingus'),'aerlingus');
+ assert.equal(safeBookingUrl({airline:'Aer Lingus',booking_url:'https://example.com/'}),'https://www.aerlingus.com/');
+ assert(b.airports.BEG&&b.airports.SVG&&b.airports.INV);
+});

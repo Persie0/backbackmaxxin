@@ -2,7 +2,7 @@
 export const DATE_FROM = '2027-07-01';
 export const DATE_TO = '2027-08-31';
 export const normalize = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-export const CARRIERS={wizz:'Wizz Air',ryanair:'Ryanair',vueling:'Vueling',norwegian:'Norwegian',easyjet:'easyJet',eurowings:'Eurowings',transavia:'Transavia',volotea:'Volotea',pegasus:'Pegasus',airserbia:'Air Serbia',airbaltic:'airBaltic',sas:'SAS',aegean:'Aegean',rail:'Bahn',ferry:'Fähre',other:'Sonstige'};
+export const CARRIERS={wizz:'Wizz Air',ryanair:'Ryanair',vueling:'Vueling',norwegian:'Norwegian',easyjet:'easyJet',eurowings:'Eurowings',transavia:'Transavia',volotea:'Volotea',pegasus:'Pegasus',airserbia:'Air Serbia',airbaltic:'airBaltic',aerlingus:'Aer Lingus',sas:'SAS',aegean:'Aegean',rail:'Bahn',ferry:'Fähre',other:'Sonstige'};
 export const airlineKey=airline=>{const a=normalize(airline);if(/wizz/.test(a))return 'wizz';if(/ryanair|malta air|buzz|lauda/.test(a))return 'ryanair';if(a==='rail'||a==='bahn'||a==='train')return 'rail';if(a==='ferry'||a==='fähre'||a==='fahre')return 'ferry';for(const k of Object.keys(CARRIERS))if(!['wizz','ryanair','rail','other'].includes(k)&&a.replace(/[^a-z]/g,'').includes(k))return k;return 'other';};
 export const airlineLabel=key=>CARRIERS[key]||key;
 export const isRail=f=>f?.mode==='rail'||airlineKey(f?.airline)==='rail';
@@ -182,7 +182,7 @@ export function sortRoutes(routes,mode='price'){
 export function sortFlights(flights,mode='price'){
   return [...flights].sort((a,b)=>(mode==='date'?String(a.date||'9999').localeCompare(String(b.date||'9999')):a.price==null?b.price==null?0:1:b.price==null?-1:mode==='price-desc'?Number(b.price)-Number(a.price):Number(a.price)-Number(b.price))||String(a.date||'9999').localeCompare(String(b.date||'9999'))||String(a.id).localeCompare(String(b.id)));
 }
-const AIRLINE_HOSTS={ryanair:'ryanair.com',wizz:'wizzair.com',vueling:'vueling.com',norwegian:'norwegian.com',easyjet:'easyjet.com',eurowings:'eurowings.com',transavia:'transavia.com',volotea:'volotea.com',pegasus:'flypgs.com',airserbia:'airserbia.com',airbaltic:'airbaltic.com',sas:'flysas.com',aegean:'aegeanair.com'};
+const AIRLINE_HOSTS={ryanair:'ryanair.com',wizz:'wizzair.com',vueling:'vueling.com',norwegian:'norwegian.com',easyjet:'easyjet.com',eurowings:'eurowings.com',transavia:'transavia.com',volotea:'volotea.com',pegasus:'flypgs.com',airserbia:'airserbia.com',airbaltic:'airbaltic.com',aerlingus:'aerlingus.com',sas:'flysas.com',aegean:'aegeanair.com'};
 export function safeBookingUrl(f){
   const key=airlineKey(f.airline),domain=AIRLINE_HOSTS[key];
   try{const u=new URL(f.booking_url||f.source);if(u.protocol==='https:'&&!u.username&&!u.password&&(isSurface(f)||domain&&(u.hostname===domain||u.hostname.endsWith('.'+domain))))return u.href;}catch{}
