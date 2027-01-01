@@ -127,7 +127,7 @@ if args.extra_fares:
 # without time data. Only explicitly observed selected direct flights receive
 # departure and arrival fields. Do not assign a calendar minimum to invented times.
 official_count=official_timed_count=0
-official_hosts={'airbaltic':'airbaltic.com'}
+official_hosts={'airbaltic':'airbaltic.com','sas':'flysas.com'}
 def official_url(url,domain):
  try:
   u=urlparse(url)
@@ -153,7 +153,7 @@ if args.official_fares:
   direct_cheap[(o,d)].append(price);official_count+=1
   update(k,['priced',round(price,2),dp,ad,ar,source_index(x['source']),x.get('flight') if kind=='live_selected_availability' else None,x['booking_url'],args.date,x.get('note','Official live fare observation; checkout unconfirmed')],True)
 # Timing-confirmed graph; construct routes around new dates in both directions.
-eligible={};carrier={'ryanair':'Ryanair','wizz':'Wizz Air','norwegian':'Norwegian','vueling':'Vueling','volotea':'Volotea','easyjet':'easyJet','eurowings':'Eurowings','transavia':'Transavia','airbaltic':'airBaltic'}
+eligible={};carrier={'ryanair':'Ryanair','wizz':'Wizz Air','norwegian':'Norwegian','vueling':'Vueling','volotea':'Volotea','easyjet':'easyJet','eurowings':'Eurowings','transavia':'Transavia','airbaltic':'airBaltic','sas':'SAS'}
 for k,row in checks.items():
  a,o,d,t=k.split('|');st,p,dp,ad,ar,src,no,*rest=row
  if st!='priced' or not isinstance(p,(int,float)) or not 0<p<60 or not all((dp,ad,ar)) or ad>'2027-08-31' or o not in meta or d not in meta or o in excluded or d in excluded:continue
@@ -173,7 +173,7 @@ def prefix(city,t,remaining):
   day=(date(t)-datetime.timedelta(days=n)).isoformat()
   for k in inc[(city,day)][:25]:
    f=eligible[k]
-   if f['origin'] in {'VIE','BTS'}:ans.append((k,))
+   if f['origin'] in home:ans.append((k,))
    elif f['from_city'] not in home and remaining>1:
     for s in prefix(f['from_city'],f['date'],remaining-1):ans.append(s+(k,))
  return heapq.nsmallest(14,ans,key=lambda a:(cost(a),a))
@@ -196,7 +196,7 @@ best={};best_new={}
 for k in sorted(freshcheap):
  if k not in eligible or k not in deltas:continue
  f=eligible[k]
- pre=[()] if f['origin'] in {'VIE','BTS'} else [] if f['from_city'] in home else prefix(f['from_city'],f['date'],2)
+ pre=[()] if f['origin'] in home else [] if f['from_city'] in home else prefix(f['from_city'],f['date'],2)
  post=[()] if f['destination'] in home else [] if f['to_city'] in home else suffix(f['to_city'],f['arrival_date'],2)
  for a,b in itertools.product(pre,post):
   chain=a+(k,)+b

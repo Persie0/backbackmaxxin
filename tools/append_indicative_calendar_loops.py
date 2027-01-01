@@ -22,16 +22,16 @@ for n in idx['batches']:
  for k,row in c.get('checks',{}).items():
   v=row[:];v[5]+=old;checks[k]=v
 b=load('data/'+name)
-candidates={k for k,x in b['fare_checks']['checks'].items() if k.startswith('wizz|') and x[0]=='advertised' and x[2] and x[2]<'18:00'}
+candidates={k for k,x in b['fare_checks']['checks'].items() if (k.startswith('wizz|') and x[0]=='advertised' and x[2] and x[2]<'18:00') or (k.split('|')[0] in {'sas','airbaltic'} and x[0]=='priced' and not x[3] and not x[4])}
 home={'VIE','BTS','BUD'};start_home={'VIE','BTS','BUD'}
 large={'ROME','MILAN','WARSAW','LONDON','PARIS','BER','BCN','MAD','ATH','NAP','VENICE','VLC','TRN','CPH','KRK','GDN','DUB','MAN','HAM','CGN','PRG','SOF','TIA','SKP','LIS','OPO','SVQ','PMO','BLQ','BRS','GLA','OSLO','RIX','VNO','TLL','BFS','MUC','FRA','LYS','BOD','STR','LIL','MRS','ALC','AGP','WRO','LPL','BHX','KTW','EIN','PSA','LJU','ZAG','GOT','AAR','SZG','GRZ','LNZ','FLR','EDI'}
-carriers={'ryanair':'Ryanair','wizz':'Wizz Air','vueling':'Vueling','norwegian':'Norwegian','volotea':'Volotea'}
+carriers={'ryanair':'Ryanair','wizz':'Wizz Air','vueling':'Vueling','norwegian':'Norwegian','volotea':'Volotea','easyjet':'easyJet','eurowings':'Eurowings','transavia':'Transavia','airbaltic':'airBaltic','sas':'SAS'}
 eligible={};inc=collections.defaultdict(list);out=collections.defaultdict(list)
 for k,row in checks.items():
  a,o,d,t=k.split('|');st,price,dp,ad,ar,si,no,*rest=row
  if a not in carriers or not isinstance(price,(int,float)) or not 0<price<60 or not ('2027-07-01'<=t<='2027-08-31') or o not in meta or d not in meta:continue
  if st=='priced' and dp and ad and ar and ad<='2027-08-31':exact=True
- elif k in candidates and st=='advertised':exact=False
+ elif k in candidates and st in ('advertised','priced'):exact=False
  else:continue
  fc,fn=meta[o];tc,tn=meta[d];source=sources[si]
  booking=rest[0] if rest and rest[0] else f'https://www.ryanair.com/at/de/trip/flights/select?adults=1&teens=0&children=0&infants=0&dateOut={t}&isReturn=false&originIata={o}&destinationIata={d}' if a=='ryanair' else f'https://wizzair.com/en-gb/booking/select-flight/{o}/{d}/{t}/null/1/0/0/null' if a=='wizz' else source

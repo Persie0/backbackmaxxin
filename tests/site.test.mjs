@@ -471,3 +471,12 @@ test('Croatian summer ferry routes respect published direction, season and weekd
  assert.equal(seasonal.price,13.55);
  assert(seasonal.published_schedule.every(s=>s.valid_to==='2027-08-29'));
 });
+
+test('SAS calendar observations preserve exact EUR prices but do not infer flight times',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-ryanair-batch13-denmark-sas.json',import.meta.url),'utf8'));
+ const rows=Object.entries(b.fare_checks.checks).filter(([k])=>k.startsWith('sas|CPH|RIX|'));
+ assert.equal(rows.length,22);
+ assert(rows.every(([,v])=>v[0]==='priced'&&v[1]===54.03&&v[2]===null&&v[3]===null&&v[4]===null));
+ assert(rows.every(([,v])=>v[9].includes('40 × 30 × 15 cm')));
+ assert(b.fare_checks.checks['wizz|KUN|LTN|2027-07-09'][1]===24.99);
+});
