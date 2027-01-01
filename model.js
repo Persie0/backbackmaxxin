@@ -30,14 +30,38 @@ function applyFare(f,checks){
     flight:check.flight||(sameTime?f.flight:null),source:check.source||f.source,booking_url:check.booking_url||f.booking_url,
     status:timed?'official dated fare':'official calendar dated fare (times unconfirmed)'};
 }
+// Append-only audit shards preserve historical records and source indexes.
+// A file is immutable once published; newer shards override only their explicit fare keys.
+export function mergeAuditBatches(base,batches=[]){
+  const flights={...base.flights,flights:[...(base.flights?.flights??[])]};
+  const routes={...base.routes,routes:[...(base.routes?.routes??[])]};
+  const airports={...base.airports,airports:{...base.airports?.airports}};
+  const checks={...base.checks,sources:[...(base.checks?.sources??[])],airports:{...base.checks?.airports},checks:{...base.checks?.checks}};
+  const sourceIndex=new Map(checks.sources.map((v,i)=>[v,i]));
+  const flightIds=new Set(flights.flights.map(f=>f.id)),routeIds=new Set(routes.routes.map(r=>r.id));
+  for(const b of batches){
+    if(b?.schema!==1)throw Error('Unsupported audit batch schema');
+    for(const f of b.flights??[]){if(flightIds.has(f.id))throw Error('Duplicate audit flight ID '+f.id);flightIds.add(f.id);flights.flights.push(f);}
+    for(const r of b.routes??[]){if(routeIds.has(r.id))throw Error('Duplicate audit route ID '+r.id);routeIds.add(r.id);routes.routes.push(r);}
+    Object.assign(airports.airports,b.airports??{});
+    const c=b.fare_checks??{};Object.assign(checks.airports,c.airports??{});
+    const sourceMap=(c.sources??[]).map(u=>{if(!sourceIndex.has(u)){sourceIndex.set(u,checks.sources.length);checks.sources.push(u);}return sourceIndex.get(u);});
+    for(const [k,v] of Object.entries(c.checks??{})){
+      const row=[...v];if(sourceMap[row[5]]==null)throw Error('Missing audit source '+k);
+      row[5]=sourceMap[row[5]];row[8]=row[8]??b.updated??checks.updated;checks.checks[k]=row;
+    }
+    if(b.updated){flights.updated=b.updated;routes.updated=b.updated;airports.updated=b.updated;}
+  }
+  return {flights,routes,airports,checks};
+}
 export function decodeFareChecks(data){
   if(!data||data.schema!==2)return data;
   const checks={};
   for(const [key,row] of Object.entries(data.checks??{})){
-    const [al,origin,destination,date]=key.split('|'),[status,price,departure_time,arrival_date,arrival_time,src,flight,explicitBooking]=row;
+    const [al,origin,destination,date]=key.split('|'),[status,price,departure_time,arrival_date,arrival_time,src,flight,explicitBooking,checkedAt]=row;
     const airline=airlineLabel(al),from=data.airports?.[origin]??[origin,origin],to=data.airports?.[destination]??[destination,destination];
     const booking_url=explicitBooking||(al==='wizz'?`https://wizzair.com/en-gb/booking/select-flight/${origin}/${destination}/${date}/null/1/0/0/null`:al==='ryanair'?`https://www.ryanair.com/at/de/trip/flights/select?adults=1&teens=0&children=0&infants=0&dateOut=${date}&isReturn=false&originIata=${origin}&destinationIata=${destination}`:data.sources?.[src]);
-    checks[key]={status,price,departure_time,arrival_date,arrival_time,flight,source:data.sources?.[src],checked:data.updated,origin,destination,date,airline,from_city:from[0],from_name:from[1],to_city:to[0],to_name:to[1],booking_url};
+    checks[key]={status,price,departure_time,arrival_date,arrival_time,flight,source:data.sources?.[src],checked:checkedAt||data.updated,origin,destination,date,airline,from_city:from[0],from_name:from[1],to_city:to[0],to_name:to[1],booking_url};
   }
   return {...data,checks};
 }

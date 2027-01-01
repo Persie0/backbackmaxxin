@@ -1,4 +1,4 @@
-import {DATE_FROM,DATE_TO,normalize,airlineKey,airlineLabel,isTimed,numberOrNull,displayCity,dateLabel,shortDate,euro,enrich,filterRoutes,filterFlights,sortRoutes,sortFlights,safeBookingUrl,airportPoint,graphEdges,fareStateLabel,cityCatalogue,flightsForCity,nearestCityPoint,homeConnectedFlights,visibleCityGroups,homeAirportSet,isRail,transportKey} from './model.js';
+import {DATE_FROM,DATE_TO,normalize,airlineKey,airlineLabel,isTimed,numberOrNull,mergeAuditBatches,displayCity,dateLabel,shortDate,euro,enrich,filterRoutes,filterFlights,sortRoutes,sortFlights,safeBookingUrl,airportPoint,graphEdges,fareStateLabel,cityCatalogue,flightsForCity,nearestCityPoint,homeConnectedFlights,visibleCityGroups,homeAirportSet,isRail,transportKey} from './model.js';
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=String(text);return n;};
 const append=(target,...children)=>target.append(...children.filter(Boolean));
@@ -297,8 +297,14 @@ function wire(){
 wire();
 (async()=>{
   try{
-    const [f,r,a,s,c,rail]=await Promise.all([json('data/flights.json'),json('data/routes.json'),json('data/airports.json'),json('data/summary.json').catch(()=>null),json('data/fare-checks.json'),json('data/rail.json')]);
-    catalogue=enrich(f,r,a,c,rail);
+    const [f,r,a,s,c,rail,manifest]=await Promise.all([json('data/flights.json'),json('data/routes.json'),json('data/airports.json'),json('data/summary.json').catch(()=>null),json('data/fare-checks.json'),json('data/rail.json'),json('data/audit-index.json')]);
+    if(manifest.schema!==1||!Array.isArray(manifest.batches))throw Error('Invalid audit index');
+    const batches=await Promise.all(manifest.batches.map(path=>{
+      if(!/^audit-batches\/[a-zA-Z0-9_-]+\.json$/.test(path))throw Error('Invalid audit batch path');
+      return json('data/'+path);
+    }));
+    const merged=mergeAuditBatches({flights:f,routes:r,airports:a,checks:c},batches);
+    catalogue=enrich(merged.flights,merged.routes,merged.airports,merged.checks,rail);
     $('route-count').textContent=fmtInt(catalogue.routes.length);$('flight-count').textContent=fmtInt(catalogue.flights.length);$('metro-count').textContent=fmtInt(catalogue.cityNames.size);
     const stamp=s?.updated||r.updated||f.updated||'';
     $('updated').textContent='Recherche: '+(stamp?dateLabel(String(stamp).slice(0,10)):'Datum offen')+(c?.coverage?' · '+fmtInt(c.coverage.existing_priced)+' / '+fmtInt(c.coverage.existing_unique_dates)+' alte Flugdaten neu bepreist':'')+(catalogue.unresolved?' · '+catalogue.unresolved+' nicht auflösbare Routen':'');

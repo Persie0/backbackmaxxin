@@ -19,7 +19,7 @@ if args.kind=='inventory':
         o=x['origin']
         for s in x['missing_window_starts']:
             e=s[:8]+f'{min(int(s[-2:])+2,31):02}'
-            url=f'https://www.ryanair.com/api/farfnd/v4/oneWayFares?departureAirportIataCode={o}&outboundDepartureDateFrom={s}&outboundDepartureDateTo={e}&currency=EUR&language=en&limit=100'
+            url=f'https://www.ryanair.com/api/farfnd/v4/oneWayFares?departureAirportIataCode={o}&outboundDepartureDateFrom={s}&outboundDepartureDateTo={e}&currency=EUR&language=en&limit=200'
             tasks.append(dict(origin=o,start=s,end=e,source=url))
 else:
     for x in q['ryanair_pair_month']:

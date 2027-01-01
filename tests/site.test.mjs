@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {enrich,filterRoutes,filterFlights,sortRoutes,sortFlights,airlineKey,isTimed,safeBookingUrl,airportPoint,graphEdges,displayCity,daysBetween} from '../model.js';
+import {mergeAuditBatches,enrich,filterRoutes,filterFlights,sortRoutes,sortFlights,airlineKey,isTimed,safeBookingUrl,airportPoint,graphEdges,displayCity,daysBetween} from '../model.js';
 
-const read = name=>JSON.parse(fs.readFileSync(new URL('../data/'+name+'.json',import.meta.url),'utf8'));
+const readRaw = name=>JSON.parse(fs.readFileSync(new URL('../data/'+name+'.json',import.meta.url),'utf8'));
+const auditIndex=readRaw('audit-index');
+const auditMerged=mergeAuditBatches({flights:readRaw('flights'),routes:readRaw('routes'),airports:readRaw('airports'),checks:readRaw('fare-checks')},auditIndex.batches.map(p=>JSON.parse(fs.readFileSync(new URL('../data/'+p,import.meta.url),'utf8'))));
+const read = name=>({'flights':auditMerged.flights,'routes':auditMerged.routes,'airports':auditMerged.airports,'fare-checks':auditMerged.checks}[name]??readRaw(name));
 const fsData=read('flights'),rsData=read('routes'),apData=read('airports');
 const c=enrich(fsData,rsData,apData);
 const allFlights=c.flights,allRoutes=c.routes;
@@ -259,4 +262,28 @@ test('Glasgow audit groups Glasgow and Prestwick, includes routes outside London
  assert.equal(b.successful_origin_windows,44);assert.equal(b.successful_pair_months,76);
  assert(ledger.queue.ryanair_origin_inventory.length>0&&ledger.queue.ryanair_pair_month.length>0);
  assert(!ledger.queue.ryanair_origin_inventory.some(x=>['GLA','PIK'].includes(x.origin)));
+});
+
+test('append-only coverage shards preserve source indexes and original fare check dates',async()=>{
+ const {decodeFareChecks}=await import('../model.js');
+ const base={flights:{flights:[]},routes:{routes:[]},airports:{airports:{}},checks:{schema:2,updated:'2027-01-01',sources:['https://example.test/old'],airports:{},checks:{'ryanair|VIE|KRK|2027-07-01':['priced',20,'06:00','2027-07-01','07:00',0,null]}}};
+ const shard={schema:1,updated:'2027-01-02',flights:[],routes:[],airports:{},fare_checks:{sources:['https://example.test/new'],airports:{},checks:{'ryanair|KRK|VIE|2027-07-03':['priced',21,'06:00','2027-07-03','07:00',0,null]}}};
+ const m=mergeAuditBatches(base,[shard]);const d=decodeFareChecks(m.checks);
+ assert.equal(d.checks['ryanair|VIE|KRK|2027-07-01'].source,'https://example.test/old');
+ assert.equal(d.checks['ryanair|VIE|KRK|2027-07-01'].checked,'2027-01-01');
+ assert.equal(d.checks['ryanair|KRK|VIE|2027-07-03'].source,'https://example.test/new');
+ assert.equal(d.checks['ryanair|KRK|VIE|2027-07-03'].checked,'2027-01-02');
+ assert.equal(base.checks.sources.length,1);
+ assert.throws(()=>mergeAuditBatches(base,[{...shard,fare_checks:{sources:[],checks:shard.fare_checks.checks}}]),/Missing audit source/);
+});
+test('Dublin Krakow Modlin audit is complete only after pagination and adds new routes',()=>{
+ const l=read('coverage-audit'),b=l.batches.find(x=>x.batch==='2027-01-01-dublin-krakow-modlin');
+ assert.equal(b.successful_origin_windows,66);assert.equal(b.partial_windows,0);
+ assert(b.new_cheap_dates>=1200&&b.new_routes>=50);
+ assert(!l.queue.ryanair_origin_inventory.some(x=>['DUB','KRK','WMI'].includes(x.origin)));
+ const d=l.coverage.filter(x=>x.origin==='DUB'&&x.status==='checked_origin_window'&&x.source.includes('limit=200'));
+ assert.equal(d.length,22);assert(d.some(x=>x.destinations.length>100));
+ assert(l.source_checks.some(x=>x.origin==='VIE'&&x.carrier==='Wizz Air'&&x.status==='origin_not_selectable'));
+ const m=enrich(fsData,rsData,apData,read('fare-checks'),read('rail'));assert.equal(m.unresolved,0);
+ assert(m.routes.some(r=>r.catalog_id==='R5928'&&r.fareState==='checked'&&r.allTimed));
 });
