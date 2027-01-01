@@ -92,9 +92,11 @@
         <div class="map-head"><div><h2 id="map-title">Route auf der Karte</h2><p id="map-description">Flughafenpositionen · Linien schematisch</p></div><button id="fit" type="button" class="outline">Einpassen</button></div>
         <div class="city-controls" id="city-controls" hidden>
           <div class="city-fields">
-            <label class="field">Stadt auswählen<select id="city-select"><option value="">Stadt auf der Karte wählen …</option></select></label>
-            <label class="field">Flugrichtung<select id="city-direction"><option value="inbound">Flüge nach …</option><option value="outbound">Flüge ab …</option><option value="both">Beide Richtungen</option></select></label>
+            <label class="field">Heimatflughafen<select id="city-home"><option value="">Alle Flughäfen</option><option value="VIE">Wien (VIE)</option><option value="BTS">Bratislava (BTS)</option><option value="BUD">Budapest (BUD)</option><option value="VIE,BTS">Wien oder Bratislava</option><option value="VIE,BUD">Wien oder Budapest</option><option value="BTS,BUD">Bratislava oder Budapest</option><option value="VIE,BTS,BUD">Alle drei Heimatflughäfen</option></select></label>
+            <label class="field">Flugrichtung<select id="city-direction"><option value="inbound">Flüge nach …</option><option value="outbound">Flüge ab …</option><option value="both">Beide Richtungen</option><option value="roundtrip">Beide Richtungen vorhanden</option></select></label>
+            <label class="field city-choice">Stadt auswählen<select id="city-select"><option value="">Stadt auf der Karte wählen …</option></select></label>
           </div>
+          <label class="check city-match"><input type="checkbox" id="city-only-matching"> Nur Städte mit passenden Flügen anzeigen</label>
           <p id="city-selection" role="status">Wähle einen Punkt auf der Karte.</p>
         </div>
         <div id="map" aria-label="Interaktive Flugroutenkarte" role="region"></div>

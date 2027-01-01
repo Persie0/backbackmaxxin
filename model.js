@@ -186,7 +186,7 @@ export function flightsForCity(flights,code,direction='inbound'){
   const city=cityKey(code);
   return flights.filter(f=>{
     const from=cityKey(f.from_city||f.origin)===city,to=cityKey(f.to_city||f.destination)===city;
-    return direction==='outbound'?from:direction==='both'?from||to:to;
+    return direction==='outbound'?from:['both','roundtrip'].includes(direction)?from||to:to;
   });
 }
 
@@ -200,4 +200,24 @@ export function nearestCityPoint(points,x,y,fallback,maxDistance=18){
     if(d<distance||(d===distance&&p.code===fallback)){distance=d;best=p.code;}
   }
   return best;
+}
+
+// Restrict the city explorer to direct connections between a selected home
+// airport (or group of hubs) and another city. Do not mix in unrelated flights.
+export const HOME_AIRPORTS=['VIE','BTS','BUD'];
+export function homeAirportSet(value){
+  return new Set(String(value??'').split(',').map(cityKey).filter(code=>HOME_AIRPORTS.includes(code)));
+}
+export function homeConnectedFlights(flights,homeSelection){
+  const hubs=homeAirportSet(homeSelection);
+  if(!hubs.size)return flights;
+  return flights.filter(f=>hubs.has(f.origin)!==hubs.has(f.destination));
+}
+export function visibleCityGroups(groups,homeSelection,direction='inbound',onlyMatching=false){
+  const hubs=homeAirportSet(homeSelection);
+  return groups.filter(c=>{
+    if(hubs.size&&hubs.has(c.code))return false;
+    if(direction==='roundtrip'&&(!c.incoming||!c.outgoing))return false;
+    return !(hubs.size||onlyMatching)||c.matching>0;
+  });
 }

@@ -14,7 +14,7 @@ A dated flight-graph catalogue for low-cost sightseeing trips in July and August
 
 ## City-dot explorer
 
-The **Städtekarte** tab shows one clickable dot for every catalogued metro city at its representative airport. Select a dot (or the keyboard-accessible city dropdown) to list inbound, outbound or both directions with the same date, price, airline and price-verification filters. Grey markers remain visible when no flights match; multiple airports of one city are grouped. Route and flight-network maps still work independently.
+The **Städtekarte** tab shows one clickable dot for every catalogued metro city at its representative airport. Select a dot (or the keyboard-accessible city dropdown) to list inbound, outbound or both directions with the same date, price, airline and price-verification filters. Grey markers remain visible when no flights match; multiple airports of one city are grouped. The Heimatflughafen filter restricts markers and fare lists to direct connections with Vienna, Bratislava, Budapest, or combinations. “Beide Richtungen vorhanden” requires both directional fare records, not a confirmed date-matched itinerary. Route and flight-network maps still work independently.
 
 ## Constraints
 

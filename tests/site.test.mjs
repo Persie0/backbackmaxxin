@@ -177,3 +177,29 @@ test('overlapping map marker hitboxes resolve to the closest actual city dot',as
   assert.equal(nearestCityPoint(points,400,400,'ROME'),'ROME');
   assert.equal(nearestCityPoint(points,NaN,NaN,'NAP'),'NAP');
 });
+
+test('home-airport city filter keeps only selected direct links and matching direction dots',async()=>{
+  const {homeAirportSet,homeConnectedFlights,visibleCityGroups,cityCatalogue,flightsForCity}=await import('../model.js');
+  const current=enrich(fsData,rsData,apData,read('fare-checks'));
+  const flights=filterFlights(current.flights,{priceStatus:'checked',perLeg:59.99});
+  for(const selection of ['VIE','BTS','BUD','VIE,BTS','VIE,BTS,BUD']){
+    const hubs=homeAirportSet(selection),linked=homeConnectedFlights(flights,selection);
+    assert(linked.length>0&&linked.length<flights.length);
+    assert(linked.every(f=>hubs.has(f.origin)!==hubs.has(f.destination)));
+    for(const direction of ['inbound','outbound','both','roundtrip']){
+      const groups=visibleCityGroups(cityCatalogue(current.flights,apData.airports,linked,direction),selection,direction);
+      assert(groups.length>0&&groups.every(c=>c.matching>0&&!hubs.has(c.code)));
+      for(const city of groups){
+        const list=flightsForCity(linked,city.code,direction);assert(list.length===city.matching);
+        if(direction==='inbound')assert(list.every(f=>hubs.has(f.origin)));
+        if(direction==='outbound')assert(list.every(f=>hubs.has(f.destination)));
+        if(direction==='roundtrip')assert(city.incoming>0&&city.outgoing>0);
+      }
+    }
+  }
+  assert.equal(homeConnectedFlights(flights,'').length,flights.length);
+  const none=cityCatalogue(current.flights,apData.airports,[],'inbound');
+  assert.equal(visibleCityGroups(none,'VIE','inbound').length,0);
+  assert.equal(visibleCityGroups(none,'','inbound',true).length,0);
+  assert.equal(visibleCityGroups(none,'','inbound',false).length,none.length);
+});

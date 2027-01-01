@@ -27,3 +27,5 @@
 .cities-view .detail{max-height:300px}
 @media(min-width:1061px){.workspace.cities-view{grid-template-columns:minmax(205px,240px) minmax(390px,1.35fr) minmax(315px,1fr)}.cities-view .visual{grid-column:2;grid-row:1}.cities-view .results{grid-column:3;grid-row:1}.cities-view .filters{grid-column:1;grid-row:1}}
 @media(max-width:700px){.cities-view .visual{order:1}.cities-view .results{order:2}.cities-view .filters{order:3}.cities-view .visual #map{height:min(52vh,420px);min-height:320px}.city-fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cities-view .detail{max-height:none}.city-controls{padding:0 12px 12px}.city-fields select{padding:8px 6px;font-size:.81rem}}
+
+.city-choice{grid-column:1 / -1}.city-match{margin-top:9px}.city-match input:disabled{opacity:.7}.city-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
