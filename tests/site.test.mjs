@@ -406,3 +406,14 @@ test('Hungary scenic rail and ferry research preserves HUF tariffs and seasonal 
  assert.equal(hu.routes.length,6);assert(hu.routes.every(r=>r.flight_count===0&&r.some_times_unconfirmed));
  assert(hu.legs.every(x=>x.planned_date===true&&x.arrival_date===null&&x.departure_time===null));
 });
+
+test('Košice and Tallinn carrier supplement retains only verified advertised timing, including airBaltic',()=>{
+ const b=readRaw('audit-batches/2027-01-01-ryanair-batch10-kosice-tallinn');
+ const w=b.fare_checks.checks['wizz|LTN|KSC|2027-08-27'];
+ assert.deepEqual(w.slice(0,5),['advertised',39.99,'12:45',null,null]);
+ const a=b.fare_checks.checks['airbaltic|RIX|TMP|2027-08-29'];
+ assert.deepEqual(a.slice(0,5),['advertised',54,null,null,null]);
+ assert(b.routes.length>0&&b.routes.every(r=>r.some_times_unconfirmed===false));
+ const ledger=readRaw('coverage-audit');
+ assert(ledger.source_checks.some(x=>x.origin==='LTN'&&x.destination==='KSC'&&x.status==='no_below_60_in_observed_official_calendar'));
+});
