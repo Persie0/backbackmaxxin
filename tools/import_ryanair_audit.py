@@ -11,6 +11,7 @@ p.add_argument('--airports-csv',required=True,type=pathlib.Path,help='OurAirport
 p.add_argument('--slug',required=True)
 p.add_argument('--date',required=True)
 p.add_argument('--source-checks',type=pathlib.Path)
+p.add_argument('--extra-fares',type=pathlib.Path,help='Optional independently dated and source-linked fare indications; never label a cached price as current checkout')
 p.add_argument('--route-cap',type=int,default=80)
 args=p.parse_args()
 if not re.fullmatch(r'[a-zA-Z0-9_-]+',args.slug):p.error('invalid slug')
@@ -44,7 +45,7 @@ def ap(code,info=None):
  if code in aps and code in meta:return True
  a=oa.get(code)
  if not a:return False
- groups={'PIK':('GLA','Glasgow (Prestwick)'),'OTP':('BBU','Bucharest (Otopeni)'),'STN':('LONDON','London (Stansted)'),'LTN':('LONDON','London (Luton)'),'LGW':('LONDON','London (Gatwick)'),'LHR':('LONDON','London (Heathrow)'),'SEN':('LONDON','London (Southend)'),'MXP':('MILAN','Milan (Malpensa)'),'BGY':('MILAN','Bergamo / Milan'),'LIN':('MILAN','Milan (Linate)'),'BVA':('PARIS','Paris (Beauvais)'),'CDG':('PARIS','Paris (Charles de Gaulle)'),'ORY':('PARIS','Paris (Orly)'),'CIA':('ROME','Rome (Ciampino)'),'FCO':('ROME','Rome (Fiumicino)'),'TSF':('VENICE','Venice (Treviso)'),'VCE':('VENICE','Venice'),'WMI':('WARSAW','Warsaw (Modlin)'),'WAW':('WARSAW','Warsaw (Chopin)'),'TRF':('OSLO','Oslo (Torp)'),'OSL':('OSLO','Oslo'),'HHN':('FRA','Frankfurt (Hahn)')}
+ groups={'BHD':('BFS','Belfast City'),'PIK':('GLA','Glasgow (Prestwick)'),'OTP':('BBU','Bucharest (Otopeni)'),'STN':('LONDON','London (Stansted)'),'LTN':('LONDON','London (Luton)'),'LGW':('LONDON','London (Gatwick)'),'LHR':('LONDON','London (Heathrow)'),'SEN':('LONDON','London (Southend)'),'MXP':('MILAN','Milan (Malpensa)'),'BGY':('MILAN','Bergamo / Milan'),'LIN':('MILAN','Milan (Linate)'),'BVA':('PARIS','Paris (Beauvais)'),'CDG':('PARIS','Paris (Charles de Gaulle)'),'ORY':('PARIS','Paris (Orly)'),'CIA':('ROME','Rome (Ciampino)'),'FCO':('ROME','Rome (Fiumicino)'),'TSF':('VENICE','Venice (Treviso)'),'VCE':('VENICE','Venice'),'WMI':('WARSAW','Warsaw (Modlin)'),'WAW':('WARSAW','Warsaw (Chopin)'),'TRF':('OSLO','Oslo (Torp)'),'OSL':('OSLO','Oslo'),'HHN':('FRA','Frankfurt (Hahn)')}
  name=(info or {}).get('city',{}).get('name') or a['municipality'] or a['name']
  metro,name=groups.get(code,(code,name))
  if code not in aps:aps[code]=dict(name=a['name'],city=name,country=a['iso_country'],lat=float(a['latitude_deg']),lon=float(a['longitude_deg']),source='https://ourairports.com/data/')
@@ -107,6 +108,19 @@ for x in records.values():
   coverage.append(dict(base,status='checked_origin_window' if full else 'partial_origin_window',destinations=dest,note='Cheapest per returned destination for window; not all dates.',next_page=res.get('nextPage')))
   if full:done_window+=1
   else:partial+=1
+# Independently dated, direct advertised fares are retained as tentative observations.
+# A cached/local currency quote cannot overwrite an exact EUR observation.
+extra_added=0
+if args.extra_fares:
+ for x in json.loads(args.extra_fares.read_text()):
+  o,d,t=x['origin'],x['destination'],x['date'];price=x['price_eur'];carrier_key=ak(x['airline'])
+  if x.get('direct') is not True or x.get('status')!='advertised' or not 0<price<60 or not '2027-07-01'<=t<='2027-08-31' or o in excluded or d in excluded or not (ap(o) and ap(d)):continue
+  k='|'.join([carrier_key,o,d,t])
+  if checks.get(k,[None])[0]=='priced':continue
+  old=checks.get(k)
+  if old and old[0]=='advertised' and old[1]<=price:continue
+  row=['advertised',round(price,2),None,None,None,source_index(x['source']),None,x['booking_url'],args.date,x['note']]
+  checks[k]=row;deltas[k]=row;extra_added+=1
 # Timing-confirmed graph; construct routes around new dates in both directions.
 eligible={};carrier={'ryanair':'Ryanair','wizz':'Wizz Air','norwegian':'Norwegian','vueling':'Vueling','volotea':'Volotea','easyjet':'easyJet','eurowings':'Eurowings','transavia':'Transavia'}
 for k,row in checks.items():
@@ -220,7 +234,7 @@ for x in ledger['coverage']:
   for a,b in [(o,d),(d,o)]:
    if (a,b,m) not in done_pairs:pairs_todo.add((a,b,m))
 queue=ledger['queue'];queue['ryanair_origin_inventory']=todo;queue['ryanair_pair_month']=[dict(origin=o,destination=d,month=m,status='pending') for o,d,m in sorted(pairs_todo)];queue['other_carriers_and_comparators']['per_airport']=sorted(all_codes)
-stats=dict(checked=args.date,batch=args.slug,airport_scope=sorted({x['origin'] for x in records.values()}),successful_origin_windows=done_window,successful_pair_months=done_pair,partial_windows=partial,blocked=blocked,cheap_window_or_calendar_dates=len(freshcheap),new_cheap_dates=len(newcheap),changed_rows=len(deltas),cheap_directed_pairs=len(direct_cheap),above_cap_observations=above,no_fare_dates=no_fare,new_airports=sorted(new_aps),new_routes=len(newr),origin_inventory_pending=sum(len(x['missing_window_starts']) for x in todo),pair_month_pending=len(pairs_todo),airport_queue=len(all_codes))
+stats=dict(checked=args.date,batch=args.slug,airport_scope=sorted({x['origin'] for x in records.values()}),successful_origin_windows=done_window,successful_pair_months=done_pair,partial_windows=partial,blocked=blocked,cheap_window_or_calendar_dates=len(freshcheap),new_cheap_dates=len(newcheap),changed_rows=len(deltas),advertised_extra_dates=extra_added,cheap_directed_pairs=len(direct_cheap),above_cap_observations=above,no_fare_dates=no_fare,new_airports=sorted(new_aps),new_routes=len(newr),origin_inventory_pending=sum(len(x['missing_window_starts']) for x in todo),pair_month_pending=len(pairs_todo),airport_queue=len(all_codes))
 ledger.setdefault('batches',[]).append(stats);ledger['updated']=args.date
 write('data/coverage-audit.json',ledger)
 st=summary['stats'];st['flight_observations']+=len(newf);st['flight_records_including_route_specific_observations']=len(flights)+len(newf);st['routes']=len(routes)+len(newr);st['city_sequences']=len({tuple(r['cities']) for r in routes+newr});st['timed_routes']=sum(not r['some_times_unconfirmed'] for r in routes+newr);st['bud_routes']=sum(r['final_airport']=='BUD' for r in routes+newr);st['airport_count']=len(aps);st['statuses']=dict(Counter(f['status'] for f in flights+newf));st['verification']=dict(Counter(r['verification'] for r in routes+newr));summary['latest_coverage_batch']=stats;summary['updated']=args.date;write('data/summary.json',summary)
@@ -234,6 +248,9 @@ for r in newr[:12]:
 if args.source_checks:
  report+=['','## Other source checks']
  for x in json.loads(args.source_checks.read_text()):report.append(f"- {x['carrier']} {x['origin']} → {x['destination']}: {x['status']}; {x['details']} ([source]({x['source']}))")
+if args.extra_fares:
+ report+=['','## Independently advertised fare candidates']
+ for x in json.loads(args.extra_fares.read_text()):report.append(f"- {x['origin']} → {x['destination']} · {x['date']} · EUR estimate {x['price_eur']:.2f} · {x['note']} ([source]({x['source']}))")
 report+=['',f"Queue: {stats['airport_queue']} airport codes; {stats['origin_inventory_pending']} open origin windows and {stats['pair_month_pending']} identified directed pair-month checks. Other carriers and independent comparisons remain in progress. No booking; prices can change. Origin windows provide a dated per-destination minimum, not every available departure."]
 (root/'reports'/f'{args.slug}.md').write_text('\n'.join(report)+'\n')
 print(json.dumps(stats));print('examples',[(r['catalog_id'],r['total'],r['cities'],r['start']) for r in newr[:3]])

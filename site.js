@@ -56,7 +56,7 @@ const calendarDay=x=>x?.date||'undated';
 const selectedGroup=()=>groups.find(g=>g.items.some(x=>x.id===selectedId));
 function groupCard(g){
   const rep=g.representative,b=button('','result-card group-card',()=>openCalendar(g.key));
-  b.dataset.group=g.key;b.setAttribute('aria-label',groupTitle(g)+' · ab '+euro(g.minPrice)+' · '+g.items.length+' Optionen, Kalender öffnen');
+  b.dataset.group=g.key;b.setAttribute('aria-label',groupTitle(g)+' · ab '+euro(g.minPrice)+' · '+g.items.length+' '+(g.items.length===1?'Option':'Optionen')+', Kalender öffnen');
   const top=el('div','card-top'),title=el('div','card-title',groupTitle(g)),price=el('div','price',(g.items.length>1||['advertised','indicative'].includes(g.best.fareState)?'ab ':'')+euro(g.minPrice));append(top,title,price);
   const info=[];if(isRouteView())info.push(rep.start+' → '+rep.end,rep.cityCodes.length+' Ziele');
   else{const modes=[...new Set(g.items.map(x=>isRail(x)?'Bahn':'Flug'))];info.push(modes.join(' + '));}
@@ -90,7 +90,7 @@ function calendarOption(x){
   const b=button('','calendar-option',()=>{selectedId=x.id;selectedLeg=0;graphMode=false;renderOptionSelection();renderDetail();if(view!=='cities')drawMap(true);});
   b.dataset.option=x.id;b.setAttribute('aria-pressed',String(x.id===selectedId));const main=el('div','calendar-option-main'),price=el('div','calendar-option-price',(x.fareState==='indicative'||x.fareState==='advertised'?'ab ':'')+euro(itemPrice(x)));
   if(isRouteView()){
-    append(main,el('strong','',dateLabel(x.date)+' – '+dateLabel(x.arrival)),el('span','',x.duration+' Reisetage · '+modeCount(x.legsResolved)+' · '+x.start+' → '+x.end));
+    append(main,el('strong','',dateLabel(x.date)+' – '+dateLabel(x.arrival)),el('span','',x.duration+' Reisetage · '+modeCount(x.legsResolved)+' · '+x.start+' → '+x.end+' · '+x.nights.join('/')+' Nächte'));
   } else{
     const dep=x.departure_time||'Zeit offen',arr=x.arrival_time||'Zeit offen',when=x.date?dep+' → '+(x.arrival_date&&x.arrival_date!==x.date?shortDate(x.arrival_date)+' ':'')+arr:'Termin offen';
     append(main,el('strong','',when),el('span','',portText(x.origin)+' → '+portText(x.destination)+' · '+(isRail(x)?x.operator:airlineLabel(airlineKey(x.airline)))+(x.flight?' · '+x.flight:'')));
@@ -114,7 +114,7 @@ function calendarView(g){
       if(!d){grid.append(el('span','calendar-spacer'));continue;}const opts=g.dates.get(d),n=el('span','calendar-number',String(Number(d.slice(-2))));
       if(!opts?.length){const cell=el('div','calendar-day empty-day');cell.setAttribute('aria-label',dateLabel(d)+': keine passende Option');append(cell,n,el('span','calendar-price','–'));grid.append(cell);continue;}
       const best=opts[0],value=Number(itemPrice(best)),b=button('','calendar-day',()=>pickCalendarDate(g,d));
-      b.setAttribute('aria-pressed',String(calendarDate===d));b.setAttribute('aria-label',dateLabel(d)+', ab '+euro(value)+', '+opts.length+' Optionen');
+      b.setAttribute('aria-pressed',String(calendarDate===d));b.setAttribute('aria-label',dateLabel(d)+', ab '+euro(value)+', '+opts.length+' '+(opts.length===1?'Option':'Optionen'));
       append(b,n,el('span','calendar-price',(Number.isInteger(value)?String(value):value.toFixed(2).replace('.',','))+' €'),el('span','calendar-count',opts.length>1?opts.length+' Opt.':''));
       if(['indicative','advertised'].includes(best.fareState))b.classList.add('estimate-day');grid.append(b);
     }

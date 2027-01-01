@@ -313,3 +313,15 @@ test('route calendar groups exact ordered city sequences and home endpoints with
  const grouped=groupResults(filterFlights(m.flights,{priceStatus:'checked_estimates',perLeg:60}),false);assert(grouped.some(g=>g.dates.size>20));
  const site=fs.readFileSync(new URL('../site.js',import.meta.url),'utf8');for(const n of ['calendarPage','openCalendar','pickCalendarDate','closeCalendar','groupResults'].filter(n=>n!=='calendarPage'))assert(site.includes(n));
 });
+
+test('independent Belfast fare indications are dated, grouped and never checked prices',async()=>{
+ const {cityCatalogue,flightsForCity}=await import('../model.js');
+ const m=enrich(fsData,rsData,apData,read('fare-checks'),read('rail')),l=read('coverage-audit');
+ const added=m.flights.filter(x=>airlineKey(x.airline)==='easyjet'&&x.fare_note?.includes('Skyscanner'));
+ assert(added.length>=6&&added.every(x=>x.fareState==='advertised'&&x.price<60&&!isTimed(x)));
+ assert(added.some(x=>x.origin==='GLA'&&x.destination==='BHD'&&x.to_city==='BFS'));
+ assert(added.some(x=>x.origin==='BFS'&&x.destination==='GLA'));
+ assert.equal(filterFlights(added,{priceStatus:'checked'}).length,0);
+ const belfast=cityCatalogue(m.flights,m.airports).find(x=>x.code==='BFS');assert(belfast.airports.includes('BFS')&&belfast.airports.includes('BHD'));
+ const b=l.batches.find(x=>x.batch==='2027-01-01-new-airport-pairs-and-belfast');assert.equal(b.successful_pair_months,76);assert.equal(b.advertised_extra_dates,6);
+});

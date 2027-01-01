@@ -12,7 +12,7 @@ export const daysBetween = (start,end) => Math.round((Date.parse(end+'T00:00:00Z
 export const numberOrNull = value => value === '' || value == null || !Number.isFinite(Number(value)) ? null : Number(value);
 const cityKey = value => String(value ?? '').trim().toUpperCase();
 const validDay = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d??''));
-export const aliases = {VIE:'Wien',BTS:'Bratislava',BUD:'Budapest',ROM:'Rom',ROME:'Rom',MIL:'Mailand',MILAN:'Mailand',BCN:'Barcelona',PAR:'Paris',PARIS:'Paris',LON:'London',LONDON:'London',BER:'Berlin',WAW:'Warschau',WARSAW:'Warschau',WWA:'Warschau',VCE:'Venedig',VENICE:'Venedig',NAP:'Neapel',NAPLES:'Neapel',PMO:'Palermo',NCE:'Nizza',MLA:'Malta',CPH:'Kopenhagen',ATH:'Athen',PRG:'Prag',WRO:'Breslau',KRK:'Krakau',RMO:'Chișinău',BEG:'Belgrad',GDN:'Danzig',OHD:'Ohrid',SJJ:'Sarajevo',SOF:'Sofia',SKP:'Skopje',TIA:'Tirana',KSC:'Košice',BSL:'Basel',LUX:'Luxemburg',MAD:'Madrid',BRI:'Bari',BLQ:'Bologna',CTA:'Catania',PSA:'Pisa',TRN:'Turin',ZAD:'Zadar',SPU:'Split',DBV:'Dubrovnik',RIX:'Riga',VNO:'Vilnius',TLL:'Tallinn',LIS:'Lissabon',OPO:'Porto',DUB:'Dublin',OSL:'Oslo',ARN:'Stockholm',BRU:'Brüssel',AMS:'Amsterdam',AGP:'Málaga',VAR:'Warna',FCO:'Rom',CIA:'Rom',MXP:'Mailand',BGY:'Bergamo',BVA:'Paris',CDG:'Paris',ORY:'Paris',TSF:'Venedig',WMI:'Warschau'};
+export const aliases = {VIE:'Wien',BTS:'Bratislava',BUD:'Budapest',ROM:'Rom',ROME:'Rom',MIL:'Mailand',MILAN:'Mailand',BCN:'Barcelona',PAR:'Paris',PARIS:'Paris',LON:'London',LONDON:'London',GLA:'Glasgow',BFS:'Belfast',EDI:'Edinburgh',BER:'Berlin',WAW:'Warschau',WARSAW:'Warschau',WWA:'Warschau',VCE:'Venedig',VENICE:'Venedig',NAP:'Neapel',NAPLES:'Neapel',PMO:'Palermo',NCE:'Nizza',MLA:'Malta',CPH:'Kopenhagen',ATH:'Athen',PRG:'Prag',WRO:'Breslau',KRK:'Krakau',RMO:'Chișinău',BEG:'Belgrad',GDN:'Danzig',OHD:'Ohrid',SJJ:'Sarajevo',SOF:'Sofia',SKP:'Skopje',TIA:'Tirana',KSC:'Košice',BSL:'Basel',LUX:'Luxemburg',MAD:'Madrid',BRI:'Bari',BLQ:'Bologna',CTA:'Catania',PSA:'Pisa',TRN:'Turin',ZAD:'Zadar',SPU:'Split',DBV:'Dubrovnik',RIX:'Riga',VNO:'Vilnius',TLL:'Tallinn',LIS:'Lissabon',OPO:'Porto',DUB:'Dublin',OSL:'Oslo',ARN:'Stockholm',BRU:'Brüssel',AMS:'Amsterdam',AGP:'Málaga',VAR:'Warna',FCO:'Rom',CIA:'Rom',MXP:'Mailand',BGY:'Bergamo',BVA:'Paris',CDG:'Paris',ORY:'Paris',TSF:'Venedig',WMI:'Warschau'};
 export const displayCity=(code,name)=>aliases[cityKey(code)] || name || code || 'Unbekannt';
 export const dateLabel = value => {if(!validDay(value))return 'Datum offen';const [y,m,d]=value.split('-');return d+'.'+m+'.'+y;};
 export const shortDate = value => validDay(value)?value.slice(8,10)+'.'+value.slice(5,7)+'.':'Datum offen';
@@ -28,7 +28,7 @@ function applyFare(f,checks){
   return {...f,price:check.price,historicalPrice:f.price,fareState:check.status==='advertised'?'advertised':'checked',fareCheck:check,checked:check.checked,
     departure_time:check.departure_time||null,arrival_time:check.arrival_time||null,arrival_date:check.arrival_date||null,
     flight:check.flight||(sameTime?f.flight:null),source:check.source||f.source,booking_url:check.booking_url||f.booking_url,
-    status:timed?'official dated fare':'official calendar dated fare (times unconfirmed)'};
+    fare_note:check.note||f.fare_note,status:check.status==='advertised'?'published dated fare indication (times unconfirmed)':timed?'official dated fare':'official calendar dated fare (times unconfirmed)'};
 }
 // Append-only audit shards preserve historical records and source indexes.
 // A file is immutable once published; newer shards override only their explicit fare keys.
@@ -58,10 +58,10 @@ export function decodeFareChecks(data){
   if(!data||data.schema!==2)return data;
   const checks={};
   for(const [key,row] of Object.entries(data.checks??{})){
-    const [al,origin,destination,date]=key.split('|'),[status,price,departure_time,arrival_date,arrival_time,src,flight,explicitBooking,checkedAt]=row;
+    const [al,origin,destination,date]=key.split('|'),[status,price,departure_time,arrival_date,arrival_time,src,flight,explicitBooking,checkedAt,note]=row;
     const airline=airlineLabel(al),from=data.airports?.[origin]??[origin,origin],to=data.airports?.[destination]??[destination,destination];
     const booking_url=explicitBooking||(al==='wizz'?`https://wizzair.com/en-gb/booking/select-flight/${origin}/${destination}/${date}/null/1/0/0/null`:al==='ryanair'?`https://www.ryanair.com/at/de/trip/flights/select?adults=1&teens=0&children=0&infants=0&dateOut=${date}&isReturn=false&originIata=${origin}&destinationIata=${destination}`:data.sources?.[src]);
-    checks[key]={status,price,departure_time,arrival_date,arrival_time,flight,source:data.sources?.[src],checked:checkedAt||data.updated,origin,destination,date,airline,from_city:from[0],from_name:from[1],to_city:to[0],to_name:to[1],booking_url};
+    checks[key]={status,price,departure_time,arrival_date,arrival_time,flight,source:data.sources?.[src],checked:checkedAt||data.updated,note,origin,destination,date,airline,from_city:from[0],from_name:from[1],to_city:to[0],to_name:to[1],booking_url};
   }
   return {...data,checks};
 }
