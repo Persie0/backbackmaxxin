@@ -915,3 +915,21 @@ test('Belgium keeps Brussels transit-only and free MDK ferry separate from paid 
  assert(!b.connections.some(f=>f.price===15&&f.operator==='Train+'));
  assert.equal(b.routes.length,0);
 });
+
+test('Romanian national rail service-origin masks preserve evidence without inventing boarding dates or fares',()=>{
+ const b=readRaw('audit-batches/2027-01-01-romania-rail-ferry').rail;
+ assert.equal(b.connections.length,1840);
+ assert.equal(b.connections.filter(f=>f.price!==null).length,14);
+ const a=b.connections.find(f=>f.from_name==='Oravița'&&f.to_name==='Anina'&&f.price!==null);
+ assert.equal(a.price,7.38);assert.equal(a.local_fare,39.5);assert.equal(a.local_currency,'RON');
+ assert.equal(a.service_start_days_mask_hex,'3fffffffffffffff');assert.equal(a.service_start_date_count,62);assert(a.service_date_basis.includes('trip start'));assert.equal(a.date,null);
+ assert.equal(b.connections.filter(f=>f.service_start_days_mask_hex).length,1830);
+ for(const f of b.connections.filter(f=>f.service_start_days_mask_hex)){
+  assert.equal(BigInt('0x'+f.service_start_days_mask_hex).toString(2).replaceAll('0','').length,f.service_start_date_count);
+  assert.equal(f.departure_time,null);assert.equal(f.date,null);
+ }
+ assert.equal(b.stations['rail:UNGHENI'].country,'MD');
+ assert(b.connections.some(f=>f.from_name==='Budapest'&&f.to_name==='Arad'&&f.price===14.3&&!f.direct&&!f.route_eligible));
+ assert(!b.connections.some(f=>f.mode==='ferry'));
+ assert.equal(b.routes.length,0);
+});
