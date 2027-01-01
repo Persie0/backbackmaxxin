@@ -609,3 +609,16 @@ test('Portugal published rail fares, island estimates and closed corridors retai
  assert.equal(find('Horta','Madalena (Pico)').price,8.37);
  assert.ok(b.connections.every(f=>f.date===null&&f.departure_time===null));
 });
+
+test('Athens, Bari and Verona Wizz calendars stay indicative, selected Volotea dates retain times',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-ryanair-batch19-athens-bari-verona.json',import.meta.url),'utf8'));
+ const c=b.fare_checks.checks;
+ assert.deepEqual(c['wizz|BRI|SKP|2027-07-06'].slice(0,5),['advertised',14.99,'22:45',null,null]);
+ assert.deepEqual(c['volotea|MPL|AGP|2027-07-01'].slice(0,5),['priced',41.11,'18:55','2027-07-01','20:55']);
+ assert(c['easyjet|BOD|BUD|2027-08-26'][9].includes('two travellers'));
+ assert(c['transavia|MPL|FCO|2027-07-01'][9].includes('carrier checkout'));
+ assert(!c['volotea|BOD|ALC|2027-07-06']);
+ assert.equal(Object.keys(c).filter(k=>k.startsWith('volotea|')&&c[k][0]==='priced').length,36);
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
+ assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
+});
