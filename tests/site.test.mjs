@@ -1231,3 +1231,17 @@ test('Turkey published ferry fares distinguish ports and mandatory charges from 
  assert(!b.connections.some(f=>f.from_name==='Fethiye'&&f.to_name==='Rhodes Town'&&f.price!==null));
  assert.equal(b.routes.length,0);
 });
+
+test('Tuzla and Sibiu currency evidence stays advertised while Volotea dates are timed',()=>{
+ const b=readRaw('audit-batches/2027-01-01-ryanair-batch41-fez-karlsruhe-volotea');
+ const c=b.fare_checks.checks;
+ assert.deepEqual(c['volotea|TLS|PMO|2027-07-20'].slice(0,5),['priced',56.53,'18:50','2027-07-20','20:55']);
+ assert.equal(Object.keys(c).filter(k=>k.startsWith('volotea|')&&c[k][0]==='priced').length,14);
+ assert.equal(c['wizz|TZL|HHN|2027-07-03'][1],26.07);
+ assert(c['wizz|TZL|HHN|2027-07-03'][9].includes('Original BAM 50.99'));
+ assert.equal(c['wizz|SBZ|FKB|2027-07-08'][1],52.16);
+ assert(c['wizz|SBZ|FKB|2027-07-08'][9].includes('Original RON 279'));
+ assert.deepEqual(c['wizz|TGD|BTS|2027-07-01'].slice(0,5),['advertised',24.99,'08:25',null,null]);
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
+ assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,7);
+});
