@@ -1387,3 +1387,15 @@ test('Lyon–Heraklion official prices preserve next-day arrival and regional ad
  assert(!Object.keys(c).some(k=>k.startsWith('condor|')));
  assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
 });
+
+test('Egypt keeps foreign tariffs, winter samples and reference calls separate from bookable summer trips',()=>{
+ const b=readRaw('audit-batches/2027-01-01-egypt-rail-ferry').rail;
+ assert.equal(b.connections.length,839);
+ assert.equal(b.connections.filter(f=>f.price!==null).length,13);
+ assert(b.connections.every(f=>f.mode==='rail'&&!f.route_eligible&&f.date===null));
+ assert(b.stations['rail:CAIRO']&&b.stations['rail:CAIROUPPER']&&b.stations['rail:SIDIGABER']&&b.stations['rail:MUBEK']);
+ assert(b.connections.some(f=>f.from_name==='Cairo'&&f.to_name==='Sidi Gaber'&&f.price===41&&f.operator.includes('winter')));
+ assert(b.connections.some(f=>f.from_name==='Luxor'&&f.to_name==='Aswan'&&f.local_currency==='USD'&&f.local_fare===35&&f.operator.includes('Abela')));
+ assert(!b.connections.some(f=>/Sinai|Israel|Nuweiba|Taba/.test(f.from_name+' '+f.to_name)));
+ assert.equal(b.routes.length,0);
+});
