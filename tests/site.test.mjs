@@ -363,7 +363,7 @@ test('Slovakia free ferry and Tatras rail remain distinct from unknown fares',as
  const {isFerry,groupResults}=await import('../model.js');
  const m=enrich(read('flights'),read('routes'),read('airports'),read('fare-checks'),read('rail'));
  const free=filterFlights(m.flights,{transport:'ferry',priceStatus:'checked_estimates',perLeg:59.99}).filter(x=>x.free_service);
- assert.equal(free.length,2);assert(free.every(x=>isFerry(x)&&x.price===0));
+ assert.equal(free.filter(x=>['VOJKANADDUNAJOM','KYSELICA'].includes(x.from_city)&&['VOJKANADDUNAJOM','KYSELICA'].includes(x.to_city)).length,2);assert(free.every(x=>isFerry(x)&&x.price===0));
  assert(groupResults(free).every(x=>x.minPrice===0));
  const tatras=m.flights.find(x=>x.from_city==='STRBSKEPLESO'&&x.to_city==='STARYSMOKOVEC');
  assert.equal(tatras?.price,4);assert(!m.flights.some(x=>x.from_city==='LEVOCA'&&x.mode==='rail'));
@@ -551,4 +551,16 @@ test('Volotea live selected fares are timed while Spanish marketing fares remain
  assert(w[9].includes('no residency discount selected'));
  assert(b.routes.filter(r=>!r.some_times_unconfirmed).length===80);
  assert(b.routes.filter(r=>r.some_times_unconfirmed).length===40);
+});
+
+test('French dated ferry day floors preserve local currency and do not assign cheapest price to multiple sailings',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-france-rail-ferry.json',import.meta.url),'utf8')).rail;
+ const dated=b.connections.filter(x=>x.operator==='Manche Îles Express'&&x.date!==null);
+ assert.equal(dated.length,160);
+ assert(dated.every(x=>x.fareState==='checked'&&x.price_status.includes('day-floor')&&x.route_eligible===false));
+ assert(dated.filter(x=>x.published_sailings.length>1).every(x=>x.departure_time===null&&x.arrival_time===null&&x.arrival_date===null));
+ assert.equal(dated.filter(x=>x.local_currency==='GBP').length,109);
+ assert.equal(b.stations['ferry:JER'].country,'JE');assert.equal(b.stations['ferry:GCI'].country,'GG');
+ const rhine=b.connections.filter(x=>x.free_service);assert(rhine.length>=6&&rhine.every(x=>x.price===0));
+ assert(b.connections.filter(x=>x.operator==='SNCF Connect (rail route page)').every(x=>x.route_eligible===false));
 });
