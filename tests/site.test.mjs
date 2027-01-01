@@ -1399,3 +1399,13 @@ test('Egypt keeps foreign tariffs, winter samples and reference calls separate f
  assert(!b.connections.some(f=>/Sinai|Israel|Nuweiba|Taba/.test(f.from_name+' '+f.to_name)));
  assert.equal(b.routes.length,0);
 });
+
+test('Jersey is a separate airport destination and UK advertised prices remain unconfirmed',()=>{
+ const b=readRaw('audit-batches/2027-01-01-ryanair-batch48-geneva-hamburg-haugesund-heraklion');
+ assert.equal(b.airports.JER.country,'JE');
+ assert.equal(b.airports.JER.city,'Jersey (St. Peter)');
+ assert.deepEqual(b.fare_checks.checks['easyjet|JER|BFS|2027-07-08'].slice(0,5),['advertised',28.81,null,null,null]);
+ assert(!Object.keys(b.fare_checks.checks).some(k=>k.startsWith('aerlingus|')));
+ assert(!b.fare_checks.checks['easyjet|LPL|CDG|2027-07-06']);
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,32);
+});
