@@ -873,3 +873,14 @@ test('Lithuania excludes expired half-off and transfer-only products, keeps seas
  assert(b.routes.every(x=>x.some_times_unconfirmed&&x.flight_count>0&&x.rail_count>0));
  assert.equal(b.routes.length,6);
 });
+
+test('Swiss dated GTFS evidence distinguishes one-way ferries, airport rail and day passes',()=>{
+ const b=readRaw('audit-batches/2027-01-01-switzerland-rail-ferry').rail;
+ assert(b.connections.some(f=>f.from_name==='Zurich Airport'&&f.to_name==='Zurich'&&f.local_fare===7.4));
+ assert(b.connections.some(f=>f.from_name==='Horgen Autoquai'&&f.to_name==='Meilen Autoquai'&&f.price===2.71));
+ assert(b.connections.some(f=>f.from_name==='Lindau Hafen'&&f.to_name==='Rorschach Hafen (See)'&&f.price===19.2));
+ assert(b.connections.filter(f=>f.fareState==='schedule_only').every(f=>f.price===null&&!f.route_eligible));
+ assert(!b.connections.some(f=>f.price===56.47)); // Saver Day Pass is a separate day product.
+ assert(b.connections.every(f=>f.origin!==f.destination));
+ assert.equal(b.routes.length,0);
+});
