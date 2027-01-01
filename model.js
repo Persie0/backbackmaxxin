@@ -263,3 +263,39 @@ export function visibleCityGroups(groups,homeSelection,direction='inbound',onlyM
     return !(hubs.size||onlyMatching)||c.matching>0;
   });
 }
+
+// Group filtered options by the direction of their city pair, or the exact
+// ordered sightseeing-city sequence and home endpoints. Airport/operator
+// variants stay available in the group instead of losing their dates.
+export function groupKey(item,isRoute=false){
+  return JSON.stringify(isRoute?['route',item.start,...item.cityCodes,item.end]:['connection',cityKey(item.from_city||item.origin),cityKey(item.to_city||item.destination)]);
+}
+export function groupResults(rows,isRoute=false,sort='price'){
+  const groups=new Map();
+  for(const item of rows){
+    const key=groupKey(item,isRoute),price=Number(isRoute?item.total:item.price);
+    let g=groups.get(key);
+    if(!g){g={key,items:[],representative:item,minPrice:price,maxPrice:price,best:item,dates:new Map(),undated:[]};groups.set(key,g);}
+    g.items.push(item);
+    if(price<g.minPrice){g.minPrice=price;g.best=item;}
+    g.maxPrice=Math.max(g.maxPrice,price);
+    if(validDay(item.date)){
+      if(!g.dates.has(item.date))g.dates.set(item.date,[]);
+      g.dates.get(item.date).push(item);
+    }else g.undated.push(item);
+  }
+  const arr=[...groups.values()];
+  for(const g of arr){
+    g.dateKeys=[...g.dates.keys()].sort();
+    for(const entries of g.dates.values())entries.sort((a,b)=>Number(isRoute?a.total:a.price)-Number(isRoute?b.total:b.price)||String(a.id).localeCompare(String(b.id)));
+    g.undated.sort((a,b)=>Number(a.price)-Number(b.price));
+  }
+  if(sort==='price'||sort==='price-desc')arr.sort((a,b)=>(sort==='price'?1:-1)*(a.minPrice-b.minPrice)||a.key.localeCompare(b.key));
+  return arr;
+}
+export function calendarMonth(month){
+  if(!/^\d{4}-\d{2}$/.test(month))return [];
+  const [y,m]=month.split('-').map(Number);if(m<1||m>12)return [];
+  const pad=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7,days=new Date(Date.UTC(y,m,0)).getUTCDate();
+  return [...Array(pad).fill(null),...Array.from({length:days},(_,i)=>month+'-'+String(i+1).padStart(2,'0'))];
+}

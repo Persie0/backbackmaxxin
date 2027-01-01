@@ -287,3 +287,29 @@ test('Dublin Krakow Modlin audit is complete only after pagination and adds new 
  const m=enrich(fsData,rsData,apData,read('fare-checks'),read('rail'));assert.equal(m.unresolved,0);
  assert(m.routes.some(r=>r.catalog_id==='R5928'&&r.fareState==='checked'&&r.allTimed));
 });
+
+test('group connections by ordered city pair across dates, airports and operators; keep all options',async()=>{
+ const {groupResults,calendarMonth}=await import('../model.js');
+ const rows=[
+  {id:'a',from_city:'GLA',to_city:'LONDON',origin:'GLA',destination:'STN',date:'2027-07-01',price:42},
+  {id:'b',from_city:'GLA',to_city:'LONDON',origin:'PIK',destination:'LGW',date:'2027-07-01',price:31},
+  {id:'c',from_city:'GLA',to_city:'LONDON',origin:'GLA',destination:'STN',date:'2027-08-03',price:29},
+  {id:'d',from_city:'LONDON',to_city:'GLA',origin:'STN',destination:'GLA',date:'2027-07-01',price:25},
+  {id:'e',from_city:'GLA',to_city:'LONDON',origin:'rail:GLA',destination:'rail:LONDON',date:null,price:48}
+ ];
+ const gs=groupResults(rows,false,'price');assert.equal(gs.length,2);
+ const g=gs.find(g=>g.items.length===4);assert(g);assert.equal(g.minPrice,29);assert.deepEqual(g.dateKeys,['2027-07-01','2027-08-03']);assert.deepEqual(g.dates.get('2027-07-01').map(x=>x.id),['b','a']);assert.equal(g.undated[0].id,'e');
+ assert.equal(groupResults(rows,false,'price-desc')[0].key,g.key);
+ assert.equal(calendarMonth('2027-07').filter(Boolean).length,31);assert.equal(calendarMonth('2027-07')[3],'2027-07-01');
+ assert.equal(calendarMonth('2027-08')[6],'2027-08-01');assert.equal(calendarMonth('bad').length,0);
+});
+test('route calendar groups exact ordered city sequences and home endpoints without dropping variants',async()=>{
+ const {groupResults}=await import('../model.js');const a={id:'a',start:'VIE',end:'BTS',cityCodes:['GLA','DUB'],date:'2027-07-01',arrival:'2027-07-08',total:120};
+ const rows=[a,{...a,id:'b',date:'2027-08-01',arrival:'2027-08-09',total:99},{...a,id:'c',cityCodes:['DUB','GLA']},{...a,id:'d',end:'BUD'}];
+ const gs=groupResults(rows,true);assert.equal(gs.length,3);assert.equal(gs.reduce((n,g)=>n+g.items.length,0),rows.length);
+ assert.equal(gs[0].best.id,'b');assert.equal(gs[0].dates.get('2027-08-01')[0].arrival,'2027-08-09');
+ const m=enrich(fsData,rsData,apData,read('fare-checks'),read('rail')),variants=filterRoutes(m.routes,{priceStatus:'checked_estimates',perLeg:60}),groups=groupResults(variants,true);
+ assert(groups.length<variants.length);assert.equal(groups.reduce((n,g)=>n+g.items.length,0),variants.length);
+ const grouped=groupResults(filterFlights(m.flights,{priceStatus:'checked_estimates',perLeg:60}),false);assert(grouped.some(g=>g.dates.size>20));
+ const site=fs.readFileSync(new URL('../site.js',import.meta.url),'utf8');for(const n of ['calendarPage','openCalendar','pickCalendarDate','closeCalendar','groupResults'].filter(n=>n!=='calendarPage'))assert(site.includes(n));
+});

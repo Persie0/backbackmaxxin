@@ -31,3 +31,24 @@
 .city-choice{grid-column:1 / -1}.city-match{margin-top:9px}.city-match input:disabled{opacity:.7}.city-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 
 .badge.rail{background:#e2f1e7;color:#235f3b}.swatch.rail{border-top:3px dashed #2b7b48}.swatch.other-airline{border-top:3px solid #75679f}.price{white-space:normal;text-align:right}.leg>.small{grid-column:1 / -1}.leg-price{white-space:nowrap}
+
+/* One result per connection / ordered journey; drill into the fare calendar. */
+.group-card{padding:12px 13px}.group-card .card-top{align-items:center}.group-card .card-title{flex:1}
+.group-card .group-meta{margin:5px 0 7px}.group-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.73rem;color:var(--muted)}
+.group-providers{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.calendar-link{color:var(--accent-dark);font-weight:750;white-space:nowrap}
+.calendar-page{min-width:0;display:grid;gap:10px}.calendar-back{justify-self:start;border:0;background:transparent;color:var(--accent-dark);padding:3px 0;font-weight:720;font-size:.83rem}
+.calendar-title{font-size:1.16rem;line-height:1.35;overflow-wrap:anywhere;letter-spacing:-.02em}.calendar-caption,.calendar-legend{font-size:.77rem;color:var(--muted);line-height:1.45}
+.calendar-months{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:4px}
+.calendar-month{border:1px solid transparent;background:transparent;font-size:.83rem;font-weight:700;padding:8px 4px;border-radius:5px}.calendar-month[aria-pressed=true]{background:#fff;border-color:#a7c3ca;color:var(--accent-dark)}.calendar-month:hover{background:#e5f1f3}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.calendar-weekday{text-align:center;font-size:.7rem;font-weight:700;color:var(--muted)}
+.calendar-day{min-width:0;min-height:59px;padding:4px 1px;display:grid;align-content:start;justify-items:center;gap:1px;border:1px solid #afcdd4;background:#e8f3f5;border-radius:6px;color:var(--accent-dark);font-variant-numeric:tabular-nums;line-height:1.25}
+.calendar-day:hover:not(.empty-day){background:#d2e8ec}.calendar-day[aria-pressed=true]{background:var(--accent-dark);color:#fff;border-color:var(--accent-dark);outline:2px solid #8cc4cd;outline-offset:1px}
+.calendar-day.estimate-day:not([aria-pressed=true]){background:#fbf0e2;border-color:#dfc09b;color:#754619}
+.calendar-day.empty-day{color:#657983;background:#f1f5f5;border-color:#e0e6e9}
+.calendar-number{font-size:.76rem;font-weight:750}.calendar-price{font-size:clamp(.61rem,1.1vw,.77rem);font-weight:750;white-space:nowrap}.calendar-count{font-size:.60rem}
+.calendar-undated{border:1px solid #c8a572;border-radius:7px;background:#fbf0e2;color:#754619;padding:9px;font-size:.83rem;font-weight:700}.calendar-undated[aria-pressed=true]{background:#754619;color:white}
+.calendar-options-heading{margin:5px 0 0;font-size:.94rem;line-height:1.4}.calendar-options{display:grid;gap:7px}
+.calendar-option{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--ink)}.calendar-option:hover{background:var(--soft)}.calendar-option[aria-pressed=true]{border-color:#257187;background:#e5f1f3}
+.calendar-option-main{display:grid;gap:3px;min-width:0}.calendar-option-main strong{font-size:.85rem;line-height:1.35}.calendar-option-main span{font-size:.73rem;color:var(--muted);overflow-wrap:anywhere}.calendar-option-price{font-weight:790;color:var(--accent-dark);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:.87rem}
+@media(min-width:1061px){.workspace .results{min-width:0}}@media(max-width:700px){.calendar-grid{gap:3px}.calendar-day{min-height:59px}.calendar-price{font-size:.67rem}.calendar-page{scroll-margin:10px}.calendar-option{padding:10px}}
