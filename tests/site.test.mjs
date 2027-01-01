@@ -810,3 +810,16 @@ test('Polish Wizz calendars, Nordic cached fares and Corfu overnight flights ret
  assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,33);
  assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
 });
+
+test('Estonia latest international online tariff preserves one-direction-only stops and distinct ferry fare caps',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-estonia-rail-ferry.json',import.meta.url),'utf8')).rail;
+ const online=b.connections.filter(x=>x.operator==='Elron international online');
+ assert.equal(online.length,287);
+ const f=online.find(x=>x.from_name==='Tallinn'&&x.to_name==='Riga');
+ assert.equal(f.price,29);assert.equal(f.date,null);
+ assert(!online.some(x=>x.from_name==='Tallinn'&&['Šķirotava','Salaspils','Alotene'].includes(x.to_name)));
+ assert(online.some(x=>x.from_name==='Alotene'&&x.to_name==='Tallinn'));
+ assert(b.connections.some(x=>x.mode==='ferry'&&x.price===4.3&&x.from_name==='Virtsu'));
+ assert(b.connections.every(x=>x.direct!==false||!x.route_eligible));
+ assert.equal(b.routes.length,0);
+});
