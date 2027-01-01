@@ -598,3 +598,14 @@ test('Madrid/Bilbao Wizz and Lyon easyJet stay provisional while Volotea selecte
  assert(b.routes.filter(r=>!r.some_times_unconfirmed).length===80);
  assert(b.routes.filter(r=>r.some_times_unconfirmed).length===40);
 });
+
+test('Portugal published rail fares, island estimates and closed corridors retain their evidence status',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-portugal-rail-ferry.json',import.meta.url),'utf8')).rail;
+ const find=(a,z)=>b.connections.find(f=>f.from_name===a&&f.to_name===z);
+ assert.equal(find('Lisbon','Porto').price,21.2);
+ assert.equal(find('Faro','Tavira').price,3.7);
+ assert.equal(find('Porto','Pinhão').route_eligible,false);
+ assert.equal(find('Horta','Madalena (Pico)').route_eligible,false);
+ assert.equal(find('Horta','Madalena (Pico)').price,8.37);
+ assert.ok(b.connections.every(f=>f.date===null&&f.departure_time===null));
+});
