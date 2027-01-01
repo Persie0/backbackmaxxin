@@ -227,3 +227,19 @@ test('rail corridors, dated trains and combined route data keep estimates separa
   assert.equal(safeBookingUrl({mode:'rail',airline:'Rail',booking_url:'javascript:alert(1)'}),'');
   assert.equal(safeBookingUrl({airline:'Vueling',booking_url:'https://vueling.com.evil.example/'}),'https://www.vueling.com/');
 });
+
+test('gap audit includes Edinburgh, separate advertised HUF estimates and traceable coverage',()=>{
+ const snapshot=read('fare-checks'),rail=read('rail'),ledger=read('coverage-audit');
+ const model=enrich(fsData,rsData,apData,snapshot,rail);
+ const edi=model.flights.filter(f=>f.origin==='EDI'||f.destination==='EDI');
+ assert(edi.length>=292);
+ assert(edi.some(f=>f.origin==='EDI'&&f.destination==='DUB'&&f.fareState==='checked'));
+ assert(edi.some(f=>f.origin==='CPH'&&f.destination==='EDI'));
+ assert(model.routes.some(r=>r.cityCodes.includes('EDI')&&r.fareState==='checked'&&r.allTimed&&r.maxLeg<60));
+ assert(model.flights.some(f=>f.fareState==='advertised'&&f.fare_note?.includes('HUF')));
+ assert(model.flights.filter(f=>f.fare_note?.includes('not EUR checkout')).every(f=>f.fareState==='advertised'));
+ assert.equal(ledger.results.home_windows,66);
+ assert.equal(ledger.status,'in_progress');
+ assert(ledger.remaining.some(x=>x.includes('Glasgow')));
+ assert.equal(model.unresolved,0);
+});

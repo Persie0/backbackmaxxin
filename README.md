@@ -39,3 +39,9 @@ Home cities Vienna (VIE), Bratislava (BTS) or Budapest (BUD), with any additiona
 - [Data maintenance](data/README.md) — schema / validation and update guidance.
 
 Sources: [Ryanair Fare Finder](https://www.ryanair.com/at/de/fare-finder), [Wizz Fare Finder](https://www.wizzair.com/en-gb/flights/fare-finder), [Ryanair baggage policy](https://help.ryanair.com/hc/en-gb/articles/12888036565521-Ryanair-s-Bag-Policy), [Wizz baggage allowance](https://ssr-weu2.wizzair.com/en-gb/help-centre/booking-information-and-services/baggage/baggage-allowance), and date-specific booking pages linked in the data. The graph is broad but bounded; a missing result does not prove a flight cannot be booked. Do not book a calendar-only itinerary without confirming all dates and times first.
+
+## Laufende Vollständigkeitsprüfung
+
+[Missing-city audit (1 January 2027)](reports/2027-01-01-missing-cities-audit.md) · [Coverage ledger](data/coverage-audit.json)
+
+Die Prüfung läuft in Batches weiter: alle erreichbaren Flughäfen, beide Richtungen, Juli/August, zusätzliche Fluggesellschaften und unabhängige Preisquellen. Ein fehlender Treffer ist kein Nachweis, dass eine Verbindung nicht existiert. Routen über Edinburgh und weitere neue Ziele sind jetzt erfasst; lokale Währungen und veröffentlichte Richtpreise bleiben separat gekennzeichnet.
