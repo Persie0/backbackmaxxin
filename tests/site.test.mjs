@@ -1458,3 +1458,11 @@ test('Strasbourg–Málaga selected fares remain distinct from Vueling cached fa
  assert.match(readRaw('summary').criteria.start,/VIE, BTS or BUD/);
  assert.match(fs.readFileSync(new URL('../index.html',import.meta.url),'utf8'),/Start und Rückkehr in Wien, Bratislava oder Budapest/);
 });
+
+test('Nordic independent comparisons preserve stronger Wizz evidence and add Norwegian market dates only',()=>{
+ const b=readRaw('audit-batches/2027-01-01-ryanair-batch52-greek-islands-kerry');const c=b.fare_checks.checks;
+ assert.deepEqual(c['norwegian|TRD|RIX|2027-07-30'].slice(0,5),['advertised',49,null,null,null]);
+ assert.deepEqual(c['norwegian|TRD|ALC|2027-08-07'].slice(0,5),['advertised',53,null,null,null]);
+ assert(!Object.keys(c).some(k=>k.startsWith('wizz|')||k.startsWith('finnair|')||k.includes('|LPX|')));
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
+});
