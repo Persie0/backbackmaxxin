@@ -427,3 +427,18 @@ test('Poland route audit uses rail/ferry modes, preserves PLN and flags seasonal
  assert(pl.routes.length===36&&pl.routes.every(r=>r.flight_count>=2&&r.rail_count>=1&&r.some_times_unconfirmed));
  assert(pl.legs.every(x=>x.planned_date===true&&x.arrival_date===null&&x.departure_time===null));
 });
+
+test('Tallinn dated Wizz calendar plans are distinct from checked timed routes',()=>{
+ const b=readRaw('audit-batches/2027-01-01-ryanair-batch11-baltic-inventory');
+ const indicative=b.routes.filter(r=>r.some_times_unconfirmed);
+ assert.equal(indicative.length,40);
+ assert(b.airports.TKU.country==='FI');
+ const m=enrich(read('flights'),read('routes'),read('airports'),read('fare-checks'),read('rail'));
+ for(const r of indicative){
+  const route=m.routes.find(x=>x.id===r.id);assert(route&&route.fareState==='indicative'&&!route.allTimed);
+  const legs=route.legsResolved;assert(isTimed(legs.at(-1)));
+  const unknown=legs.filter(x=>x.fareState==='advertised');assert(unknown.length>=1&&unknown.length<=2);
+  assert(unknown.every(x=>x.arrival_date===null&&x.arrival_time===null));
+  for(let i=0;i<legs.length-1;i++)if(legs[i].fareState==='advertised')assert(daysBetween(legs[i].date,legs[i+1].date)>=3);
+ }
+});
