@@ -189,3 +189,15 @@ export function flightsForCity(flights,code,direction='inbound'){
     return direction==='outbound'?from:direction==='both'?from||to:to;
   });
 }
+
+// Resolve overlaps by the pointer's actual position, not the marker whose
+// larger interaction hitbox happened to be stacked on top.
+export function nearestCityPoint(points,x,y,fallback,maxDistance=18){
+  if(!Number.isFinite(x)||!Number.isFinite(y))return fallback;
+  let best=fallback,distance=maxDistance*maxDistance;
+  for(const p of points){
+    const d=(p.x-x)**2+(p.y-y)**2;
+    if(d<distance||(d===distance&&p.code===fallback)){distance=d;best=p.code;}
+  }
+  return best;
+}

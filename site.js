@@ -1,4 +1,4 @@
-import {DATE_FROM,DATE_TO,normalize,airlineKey,airlineLabel,isTimed,numberOrNull,displayCity,dateLabel,shortDate,euro,enrich,filterRoutes,filterFlights,sortRoutes,sortFlights,safeBookingUrl,airportPoint,graphEdges,fareStateLabel,cityCatalogue,flightsForCity} from './model.js';
+import {DATE_FROM,DATE_TO,normalize,airlineKey,airlineLabel,isTimed,numberOrNull,displayCity,dateLabel,shortDate,euro,enrich,filterRoutes,filterFlights,sortRoutes,sortFlights,safeBookingUrl,airportPoint,graphEdges,fareStateLabel,cityCatalogue,flightsForCity,nearestCityPoint} from './model.js';
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=String(text);return n;};
 const append=(target,...children)=>target.append(...children.filter(Boolean));
@@ -189,11 +189,21 @@ function drawMap(fit=false){
     for(const c of groups){
       if(!c.point)continue;mapBounds.push(c.point);
       const state=c.code===selectedCity?'selected':c.matching?'available':'muted';
-      const icon=L.divIcon({className:'city-marker '+state,html:'<span></span>',iconSize:[26,26],iconAnchor:[13,13]});
+      const icon=L.divIcon({className:'city-marker '+state,html:'<span></span>',iconSize:[22,22],iconAnchor:[11,11]});
       const label=c.name+' ('+c.airports.join(', ')+') · '+fmtInt(c.matching)+' passende Flüge'+(c.minPrice!=null?' · ab '+euro(c.minPrice):'');
       const marker=L.marker(c.point,{icon,title:label,alt:label,keyboard:true,zIndexOffset:state==='selected'?1000:0}).addTo(layer);
       marker.bindTooltip(el('span','',label),{direction:'top',offset:[0,-9]});
-      marker.on('click',e=>chooseCity(c.code,e.originalEvent?.type==='keypress'||e.originalEvent?.type==='keydown'||document.activeElement===marker.getElement()));
+      marker.on('click',e=>{
+        const original=e.originalEvent;
+        const keyboard=original?.type==='keypress'||original?.type==='keydown'||original?.detail===0;
+        let code=c.code;
+        if(!keyboard&&Number.isFinite(original?.clientX)&&Number.isFinite(original?.clientY)){
+          const click=map.mouseEventToContainerPoint(original);
+          const points=groups.filter(g=>g.point).map(g=>{const p=map.latLngToContainerPoint(g.point);return {code:g.code,x:p.x,y:p.y};});
+          code=nearestCityPoint(points,click.x,click.y,c.code);
+        }
+        chooseCity(code,keyboard||document.activeElement===marker.getElement());
+      });
       const node=marker.getElement();if(node){node.dataset.cityCode=c.code;node.setAttribute('role','button');node.setAttribute('aria-label',label);node.setAttribute('aria-pressed',String(state==='selected'));}
     }
     $('map-description').textContent=fmtInt(groups.length)+' Städte · je ein Punkt am repräsentativen Flughafen · graue Punkte ohne passende Flüge';

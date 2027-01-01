@@ -168,3 +168,12 @@ test('city map groups metro airports and filters inbound, outbound and both',asy
   const empty=cityCatalogue(current.flights,apData.airports,[],'outbound');assert.equal(empty.length,all.length);assert(empty.every(c=>c.matching===0&&c.minPrice===null));
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');for(const id of ['tab-cities','city-select','city-direction','city-legend','city-selection'])assert(html.includes('id="'+id+'"'));
 });
+
+test('overlapping map marker hitboxes resolve to the closest actual city dot',async()=>{
+  const {nearestCityPoint}=await import('../model.js');
+  const points=[{code:'ROME',x:264,y:267},{code:'NAP',x:275,y:274}];
+  assert.equal(nearestCityPoint(points,264,267,'NAP'),'ROME');
+  assert.equal(nearestCityPoint(points,275,274,'ROME'),'NAP');
+  assert.equal(nearestCityPoint(points,400,400,'ROME'),'ROME');
+  assert.equal(nearestCityPoint(points,NaN,NaN,'NAP'),'NAP');
+});
