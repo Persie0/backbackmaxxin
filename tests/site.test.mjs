@@ -243,3 +243,20 @@ test('gap audit includes Edinburgh, separate advertised HUF estimates and tracea
  assert(ledger.remaining.some(x=>x.includes('Glasgow')));
  assert.equal(model.unresolved,0);
 });
+
+test('Glasgow audit groups Glasgow and Prestwick, includes routes outside London',async()=>{
+ const {cityCatalogue,flightsForCity}=await import('../model.js');
+ const m=enrich(fsData,rsData,apData,read('fare-checks'),read('rail')),ledger=read('coverage-audit');
+ const cheap=filterFlights(m.flights,{priceStatus:'checked',perLeg:59.99,transport:'flight'});
+ const g=cityCatalogue(m.flights,m.airports,cheap,'both').find(c=>c.code==='GLA');
+ assert(g.airports.includes('GLA')&&g.airports.includes('PIK'));
+ const incoming=flightsForCity(cheap,'GLA','inbound'),outgoing=flightsForCity(cheap,'GLA','outbound');
+ assert(incoming.some(f=>f.origin==='DUB')&&outgoing.some(f=>f.destination==='WMI'));
+ assert(outgoing.some(f=>f.origin==='PIK'&&f.destination==='BCN'));
+ assert(incoming.some(f=>f.destination==='PIK'&&f.origin==='BCN'));
+ assert(m.routes.some(r=>r.cityCodes.includes('GLA')&&r.fareState==='checked'&&r.allTimed&&r.maxLeg<60));
+ const b=ledger.batches.find(x=>x.airport_scope?.includes('PIK'));
+ assert.equal(b.successful_origin_windows,44);assert.equal(b.successful_pair_months,76);
+ assert(ledger.queue.ryanair_origin_inventory.length>0&&ledger.queue.ryanair_pair_month.length>0);
+ assert(!ledger.queue.ryanair_origin_inventory.some(x=>['GLA','PIK'].includes(x.origin)));
+});

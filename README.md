@@ -45,3 +45,5 @@ Sources: [Ryanair Fare Finder](https://www.ryanair.com/at/de/fare-finder), [Wizz
 [Missing-city audit (1 January 2027)](reports/2027-01-01-missing-cities-audit.md) · [Coverage ledger](data/coverage-audit.json)
 
 Die Prüfung läuft in Batches weiter: alle erreichbaren Flughäfen, beide Richtungen, Juli/August, zusätzliche Fluggesellschaften und unabhängige Preisquellen. Ein fehlender Treffer ist kein Nachweis, dass eine Verbindung nicht existiert. Routen über Edinburgh und weitere neue Ziele sind jetzt erfasst; lokale Währungen und veröffentlichte Richtpreise bleiben separat gekennzeichnet.
+
+- [Glasgow / Prestwick audit, 1 Jan 2027](reports/2027-01-01-glasgow-coverage.md): both airports, both directions, 76 monthly Ryanair calendars and 44 origin windows. The coverage ledger includes a resumable airport/month/source queue; `tools/scan_ryanair_audit.py` reads pending Ryanair tasks in bounded batches.
