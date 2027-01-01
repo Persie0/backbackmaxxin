@@ -1351,3 +1351,13 @@ test('Georgia retains winter train prices, source-only international restriction
  assert(!b.connections.some(f=>[f.from_name,f.to_name].some(n=>/Baku|Bakuriani|Sachkhere/.test(n))));
  assert.equal(b.routes.length,0);
 });
+
+test('Iberian island quotes are advertised only and residency-sensitive or connecting fares remain excluded',()=>{
+ const b=readRaw('audit-batches/2027-01-01-ryanair-batch46-figari-gdansk-islands');const c=b.fare_checks.checks;
+ assert.deepEqual(c['vueling|SVQ|IBZ|2027-07-20'].slice(0,5),['advertised',15,null,null,null]);
+ assert.deepEqual(c['tapairportugal|FAO|LIS|2027-07-07'].slice(0,5),['advertised',52,null,null,null]);
+ assert.deepEqual(c['easyjet|FNC|GVA|2027-07-06'].slice(0,5),['advertised',50,null,null,null]);
+ assert(!Object.keys(c).some(k=>k.startsWith('volotea|MAD|NTE|')||k.startsWith('volotea|NTE|MAD|')));
+ assert(!c['bintercanarias|LPA|FUE|2027-07-22']&&!c['bintercanarias|LPA|TFS|2027-07-26']&&!c['aireuropa|TFN|SPC|2027-07-01']);
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
+});
