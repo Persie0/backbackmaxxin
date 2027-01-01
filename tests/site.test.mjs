@@ -1245,3 +1245,14 @@ test('Tuzla and Sibiu currency evidence stays advertised while Volotea dates are
  assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
  assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,7);
 });
+
+test('Cyprus ferry remains unpriced for 2027 and does not invent domestic rail',()=>{
+ const b=readRaw('audit-batches/2027-01-01-cyprus-rail-ferry').rail;
+ assert.equal(Object.keys(b.stations).length,2);
+ assert.equal(b.connections.length,2);
+ assert(b.connections.every(f=>f.mode==='ferry'&&f.price===null&&!f.route_eligible&&f.date===null));
+ assert(b.connections.some(f=>f.from_name==='Limassol New Port'&&f.to_name==='Piraeus Gate E11'));
+ assert(b.connections.some(f=>f.from_name==='Piraeus Gate E11'&&f.to_name==='Limassol New Port'));
+ assert(b.connections.every(f=>f.notes.includes('2026')));
+ assert.equal(b.routes.length,0);
+});
