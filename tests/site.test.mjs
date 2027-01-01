@@ -1161,3 +1161,16 @@ test('Home reverse Wizz estimates preserve exchange rates and Eindhoven closure'
  assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
  assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,1);
 });
+
+test('Kosovo maps every published Pejë corridor stop without inferring intermediate fares',()=>{
+ const b=readRaw('audit-batches/2027-01-01-kosovo-rail-ferry').rail;
+ assert.equal(Object.keys(b.stations).length,20);
+ assert.equal(b.connections.length,380);
+ assert.equal(b.connections.filter(f=>f.price!==null).length,30);
+ assert(b.connections.some(f=>f.from_name==='Pristina'&&f.to_name==='Pejë'&&f.price===3));
+ assert(b.connections.some(f=>f.from_name==='Fushë Kosovë'&&f.to_name==='Bardh i Madh'&&f.price===0.3));
+ assert(b.connections.some(f=>f.from_name==='Budisalc'&&f.to_name==='Pejë'&&f.price===null));
+ assert(!b.connections.some(f=>f.to_name==='Skopje'||f.to_name==='Hani i Elezit'||f.mode==='ferry'));
+ assert(b.connections.every(f=>!f.route_eligible&&f.date===null&&f.departure_time===null));
+ assert.equal(b.routes.length,0);
+});
