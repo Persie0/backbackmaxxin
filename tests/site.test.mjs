@@ -575,3 +575,14 @@ test('Barcelona Wizz and Madrid advertised fares remain distinct from live Bilba
  assert(b.routes.filter(r=>!r.some_times_unconfirmed).length===80);
  assert(b.routes.filter(r=>r.some_times_unconfirmed).length===40);
 });
+
+test('Spain FGC fares and Portugal cross-border tariff are mapped without invented summer departures',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-spain-rail-ferry.json',import.meta.url),'utf8')).rail;
+ assert(b.stations['rail:POLINDUSTRIALDELSEGRE']);
+ assert(b.stations['rail:CELLERSLLIMIANA']);
+ assert.equal(b.stations['rail:NINE'].country,'PT');
+ assert(b.connections.some(x=>x.from_name==='Badajoz'&&x.to_name==='Entroncamento'&&x.price===14.15));
+ assert(b.connections.filter(x=>x.operator==='FGC Lleida–La Pobla').length>=300);
+ assert(b.connections.filter(x=>x.operator==='GNV').every(x=>x.route_eligible===false));
+ assert(b.routes.length===40&&b.routes.every(r=>r.flight_count>0&&r.rail_count>0&&r.some_times_unconfirmed));
+});
