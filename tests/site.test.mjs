@@ -1077,3 +1077,16 @@ test('Băneasa stays distinct from Otopeni and UK/Iberian market conditions rema
  assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
  assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
 });
+
+test('Montenegro seat fares, overnight examples, airport halt and free ferry are separated',()=>{
+ const b=readRaw('audit-batches/2027-01-01-montenegro-rail-ferry').rail;
+ assert.equal(b.connections.length,99);
+ assert.equal(b.connections.filter(f=>f.price!==null).length,94);
+ assert.equal(b.connections.filter(f=>f.free_service&&f.day_trip_only&&f.mode==='ferry').length,2);
+ const n=b.connections.find(f=>f.from_name==='Podgorica'&&f.to_name==='Belgrade');
+ assert.equal(n.price,24.6);assert.equal(n.example_arrival_day_offset,1);assert.equal(n.date,null);assert.equal(n.departure_time,null);assert(!n.route_eligible);
+ assert(b.connections.some(f=>f.from_name==='Podgorica'&&f.to_name==='Bar'&&f.price===2.8));
+ assert(b.connections.some(f=>f.to_name==='Aerodrom (Podgorica Airport rail halt)'&&f.price===null&&f.day_trip_only));
+ assert(b.connections.every(f=>!f.route_eligible));
+ assert.equal(b.routes.length,0);
+});
