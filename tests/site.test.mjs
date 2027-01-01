@@ -480,3 +480,14 @@ test('SAS calendar observations preserve exact EUR prices but do not infer fligh
  assert(rows.every(([,v])=>v[9].includes('40 × 30 × 15 cm')));
  assert(b.fare_checks.checks['wizz|KUN|LTN|2027-07-09'][1]===24.99);
 });
+
+test('Slovenia separates two Bled stations and prevents historical ferry prices from generating dated trips',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-slovenia-rail-ferry.json',import.meta.url),'utf8')).rail;
+ assert(b.stations['rail:LESCEBLED']&&b.stations['rail:BLEDJEZERO']);
+ assert.notEqual(b.stations['rail:LESCEBLED'].lon,b.stations['rail:BLEDJEZERO'].lon);
+ const ferries=b.connections.filter(x=>x.mode==='ferry'&&x.price!==null);
+ assert(ferries.length>0&&ferries.every(x=>x.route_eligible===false&&x.price_status.includes('historical 2026')));
+ assert.equal(b.routes.length,6);
+ assert(b.routes.every(r=>r.flight_count===0&&r.some_times_unconfirmed&&r.rail_count===3));
+ assert.equal(Math.min(...b.routes.map(r=>r.total)),67.9);
+});
