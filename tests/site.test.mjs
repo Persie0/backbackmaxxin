@@ -1286,3 +1286,18 @@ test('Malta ferries preserve return-only fares and pending tourist increases',()
  assert(b.connections.filter(f=>f.source.includes('cominoferries')).every(f=>!f.route_eligible));
  assert.equal(b.routes.length,0);
 });
+
+test('Moldova preserves separate trains, fare rules and overnight advisory-only evidence',()=>{
+ const b=readRaw('audit-batches/2027-01-01-moldova-rail-ferry').rail;
+ assert.equal(b.connections.length,276);
+ assert.equal(b.connections.filter(f=>f.price!==null).length,70);
+ assert.equal(Object.keys(b.stations).length,11);
+ assert(b.connections.every(f=>f.mode==='rail'&&!f.route_eligible&&f.date===null));
+ assert(b.connections.some(f=>f.from_name==='Chișinău'&&f.to_name==='Bucharest'&&f.price===31&&f.notes.includes('next day')));
+ assert(b.connections.some(f=>f.from_name==='Chișinău'&&f.to_name==='Iași Socola'&&f.price===7.01&&f.local_fare===140&&f.local_currency==='MDL'));
+ assert(b.connections.some(f=>f.from_name==='Chișinău'&&f.to_name==='Strășeni'&&f.price===1.2));
+ assert(b.connections.filter(f=>f.operator.includes('1061/1062')).every(f=>f.price===null));
+ assert(b.stations['rail:IASSOCOLA']&&b.stations['rail:IASNICOLINA']&&b.stations['rail:PLOIESTISUD']);
+ assert(b.connections.every(f=>!f.from_name.includes('Kiev')&&!f.to_name.includes('Kiev')));
+ assert.equal(b.routes.length,0);
+});
