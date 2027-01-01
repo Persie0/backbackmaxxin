@@ -22,7 +22,7 @@ test('catalogue resolves every route flight ID and airport location',()=>{
     assert(airportPoint(c.airports,f.destination),f.destination);
     assert(Number.isFinite(f.price)&&f.price>=0&&f.price<60,f.id);
     assert(f.date>='2027-07-01'&&f.date<='2027-08-31',f.id);
-    assert(['ryanair','wizz','vueling','norwegian','volotea','aegean','airbaltic','sas','easyjet','eurowings','transavia','tapairportugal','jet2','lot','pegasus','croatiaairlines','aireuropa','aircorsica','smartwings','skyexpress','binter','canaryfly','airserbia','aerlingus'].includes(airlineKey(f.airline)),f.id);
+    assert(['ryanair','wizz','vueling','norwegian','volotea','aegean','airbaltic','sas','easyjet','eurowings','transavia','tapairportugal','jet2','lot','pegasus','croatiaairlines','aireuropa','aircorsica','smartwings','skyexpress','binter','canaryfly','ajet','sunexpress','airmontenegro','airserbia','aerlingus'].includes(airlineKey(f.airline)),f.id);
     assert(safeBookingUrl(f).startsWith('https://'),f.id);
   }
   for(const r of allRoutes){
@@ -982,4 +982,19 @@ test('direction and leg endpoint filters keep full routes with matching city leg
  assert.equal(tripsForCity(data,'EDI','roundtrip').length,0);
  const forged={...incoming[0],id:'forged-vie-start',start:'BTS'};
  assert(!tripCityConnections([forged],{},'BTS').trips.length);
+});
+
+test('Tirana ALL and Turkey advertised calendar candidates preserve FX and direct-source caveats',()=>{
+ const b=readRaw('audit-batches/2027-01-01-ryanair-batch32-sardinia-france-tirana-turkey');
+ const c=b.fare_checks.checks;
+ assert.deepEqual(c['wizz|TIA|PSR|2027-07-01'].slice(0,5),['advertised',14.49,'13:15',null,null]);
+ assert(c['wizz|TIA|PSR|2027-07-01'][9].includes('Original ALL 1290'));
+ assert.deepEqual(c['airserbia|INI|VIE|2027-07-14'].slice(0,5),['advertised',22.81,null,null,null]);
+ assert.equal(c['pegasus|SAW|ADB|2027-07-01'][0],'advertised');
+ assert.equal(c['ajet|SKP|SAW|2027-07-12'][1],45.62);
+ assert.equal(airlineKey('AJet'),'ajet');assert.equal(airlineKey('Air Montenegro'),'airmontenegro');
+ assert.equal(safeBookingUrl({airline:'AJet',booking_url:'https://example.test/'}),'https://ajet.com/');
+ assert(!c['sunexpress|STN|ADB|2027-08-30']);
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
+ assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
 });
