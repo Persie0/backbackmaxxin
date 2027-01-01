@@ -6,6 +6,7 @@ after a leg with unknown arrival to allow 2–3 nights even after midnight.
 A confirmed priced flight must end each trip so return date is not guessed.
 """
 import json,sys,pathlib,datetime,collections,heapq,functools,hashlib,itertools
+from airport_availability import flight_allowed
 p=pathlib.Path('.')
 def load(f):return json.loads((p/f).read_text())
 def write(f,d):(p/f).write_text(json.dumps(d,ensure_ascii=False,separators=(',',':'))+'\n')
@@ -26,11 +27,11 @@ b=load('data/'+name)
 candidates={k for k,x in b['fare_checks']['checks'].items() if (k.startswith('wizz|') and x[0]=='advertised' and len(x)>9 and 'Wizz Air regular one-way calendar' in x[9]) or (k.split('|')[0] in {'sas','airbaltic'} and x[0]=='priced' and not x[3] and not x[4])}
 home={'VIE','BTS','BUD'};start_home={'VIE','BTS','BUD'}
 large={'ROME','MILAN','WARSAW','LONDON','PARIS','BER','BCN','MAD','ATH','NAP','VENICE','VLC','TRN','CPH','KRK','GDN','DUB','MAN','HAM','CGN','PRG','SOF','TIA','SKP','LIS','OPO','SVQ','PMO','BLQ','BRS','GLA','OSLO','RIX','VNO','TLL','BFS','MUC','FRA','LYS','BOD','STR','LIL','MRS','ALC','AGP','WRO','LPL','BHX','KTW','EIN','PSA','LJU','ZAG','GOT','AAR','SZG','GRZ','LNZ','FLR','EDI'}
-carriers={'ryanair':'Ryanair','wizz':'Wizz Air','vueling':'Vueling','norwegian':'Norwegian','volotea':'Volotea','easyjet':'easyJet','eurowings':'Eurowings','transavia':'Transavia','airbaltic':'airBaltic','sas':'SAS'}
+carriers={'ryanair':'Ryanair','wizz':'Wizz Air','vueling':'Vueling','norwegian':'Norwegian','volotea':'Volotea','easyjet':'easyJet','eurowings':'Eurowings','transavia':'Transavia','airbaltic':'airBaltic','sas':'SAS','tapairportugal':'TAP Air Portugal'}
 eligible={};inc=collections.defaultdict(list);out=collections.defaultdict(list)
 for k,row in checks.items():
  a,o,d,t=k.split('|');st,price,dp,ad,ar,si,no,*rest=row
- if a not in carriers or not isinstance(price,(int,float)) or not 0<price<60 or not ('2027-07-01'<=t<='2027-08-31') or o not in meta or d not in meta:continue
+ if a not in carriers or not isinstance(price,(int,float)) or not 0<price<60 or not ('2027-07-01'<=t<='2027-08-31') or o not in meta or d not in meta or not flight_allowed(o,d,t,ad):continue
  if st=='priced' and dp and ad and ar and ad<='2027-08-31':exact=True
  elif k in candidates and st in ('advertised','priced'):exact=False
  else:continue

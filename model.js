@@ -2,7 +2,7 @@
 export const DATE_FROM = '2027-07-01';
 export const DATE_TO = '2027-08-31';
 export const normalize = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-export const CARRIERS={wizz:'Wizz Air',ryanair:'Ryanair',vueling:'Vueling',norwegian:'Norwegian',easyjet:'easyJet',eurowings:'Eurowings',transavia:'Transavia',volotea:'Volotea',pegasus:'Pegasus',airserbia:'Air Serbia',airbaltic:'airBaltic',aerlingus:'Aer Lingus',sas:'SAS',aegean:'Aegean',rail:'Bahn',ferry:'Fähre',other:'Sonstige'};
+export const CARRIERS={wizz:'Wizz Air',ryanair:'Ryanair',vueling:'Vueling',norwegian:'Norwegian',easyjet:'easyJet',eurowings:'Eurowings',transavia:'Transavia',volotea:'Volotea',pegasus:'Pegasus',airserbia:'Air Serbia',airbaltic:'airBaltic',aerlingus:'Aer Lingus',sas:'SAS',aegean:'Aegean',tapairportugal:'TAP Air Portugal',rail:'Bahn',ferry:'Fähre',other:'Sonstige'};
 export const airlineKey=airline=>{const a=normalize(airline);if(/wizz/.test(a))return 'wizz';if(/ryanair|malta air|buzz|lauda/.test(a))return 'ryanair';if(a==='rail'||a==='bahn'||a==='train')return 'rail';if(a==='ferry'||a==='fähre'||a==='fahre')return 'ferry';for(const k of Object.keys(CARRIERS))if(!['wizz','ryanair','rail','other'].includes(k)&&a.replace(/[^a-z]/g,'').includes(k))return k;return 'other';};
 export const airlineLabel=key=>CARRIERS[key]||key;
 export const isRail=f=>f?.mode==='rail'||airlineKey(f?.airline)==='rail';
@@ -14,6 +14,13 @@ export const isTimed = f => Boolean(f && /^\d{2}:\d{2}/.test(f.departure_time ??
 export const daysBetween = (start,end) => Math.round((Date.parse(end+'T00:00:00Z')-Date.parse(start+'T00:00:00Z'))/86400000);
 export const numberOrNull = value => value === '' || value == null || !Number.isFinite(Number(value)) ? null : Number(value);
 const cityKey = value => String(value ?? '').trim().toUpperCase();
+// Official airport FAQ: flights resume July 19, 2027; rail in Eindhoven unaffected.
+export const AIRPORT_CLOSURES={EIN:[{from:'2027-02-01',through:'2027-07-18',source:'https://www.eindhovenairport.nl/en/runway-closure-passengers'}]};
+export function flightAllowed(f){
+  if(isSurface(f))return true;
+  const open=(code,day)=>!(AIRPORT_CLOSURES[code]??[]).some(c=>day>=c.from&&day<=c.through);
+  return open(f.origin,f.date)&&open(f.destination,f.arrival_date||f.date);
+}
 const validDay = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d??''));
 export const aliases = {VIE:'Wien',BTS:'Bratislava',BUD:'Budapest',ROM:'Rom',ROME:'Rom',MIL:'Mailand',MILAN:'Mailand',BCN:'Barcelona',PAR:'Paris',PARIS:'Paris',LON:'London',LONDON:'London',GLA:'Glasgow',BFS:'Belfast',EDI:'Edinburgh',BER:'Berlin',WAW:'Warschau',WARSAW:'Warschau',WWA:'Warschau',VCE:'Venedig',VENICE:'Venedig',NAP:'Neapel',NAPLES:'Neapel',PMO:'Palermo',NCE:'Nizza',MLA:'Malta',CPH:'Kopenhagen',ATH:'Athen',PRG:'Prag',WRO:'Breslau',KRK:'Krakau',RMO:'Chișinău',BEG:'Belgrad',GDN:'Danzig',OHD:'Ohrid',SJJ:'Sarajevo',SOF:'Sofia',SKP:'Skopje',TIA:'Tirana',KSC:'Košice',BSL:'Basel',LUX:'Luxemburg',MAD:'Madrid',BRI:'Bari',BLQ:'Bologna',CTA:'Catania',PSA:'Pisa',TRN:'Turin',ZAD:'Zadar',SPU:'Split',DBV:'Dubrovnik',RIX:'Riga',VNO:'Vilnius',TLL:'Tallinn',LIS:'Lissabon',OPO:'Porto',DUB:'Dublin',OSL:'Oslo',ARN:'Stockholm',BRU:'Brüssel',AMS:'Amsterdam',AGP:'Málaga',VAR:'Warna',FCO:'Rom',CIA:'Rom',MXP:'Mailand',BGY:'Bergamo',BVA:'Paris',CDG:'Paris',ORY:'Paris',TSF:'Venedig',WMI:'Warschau'};
 export const displayCity=(code,name)=>aliases[cityKey(code)] || name || code || 'Unbekannt';
@@ -74,13 +81,13 @@ export function decodeFareChecks(data){
 export function enrich(flightsData,routesData,airportsData,checksData=null,railData=null){
   checksData=decodeFareChecks(checksData);
   const originalFlights=Array.isArray(flightsData?.flights)?flightsData.flights:[];
-  const flights=checksData?originalFlights.map(f=>applyFare(f,checksData.checks)):originalFlights;
+  const flights=(checksData?originalFlights.map(f=>applyFare(f,checksData.checks)):originalFlights).filter(flightAllowed);
   const airports={...(airportsData?.airports??{}),...(railData?.stations??{})};
   // Display every new priced date without duplicating all of it in the historical graph.
   if(checksData){
     const represented=new Set(originalFlights.map(fareKey));
     for(const [key,c] of Object.entries(checksData.checks??{})){
-      if(!['priced','advertised'].includes(c.status)||c.price>=60||represented.has(key)||!airports[c.origin]||!airports[c.destination])continue;
+      if(!['priced','advertised'].includes(c.status)||c.price>=60||represented.has(key)||!airports[c.origin]||!airports[c.destination]||!flightAllowed(c))continue;
       flights.push(applyFare({id:'current-'+key,origin:c.origin,destination:c.destination,date:c.date,price:c.price,airline:c.airline,
         from_city:c.from_city,to_city:c.to_city,from_name:c.from_name,to_name:c.to_name,booking_url:c.booking_url},checksData.checks));
     }

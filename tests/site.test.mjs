@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {mergeAuditBatches,enrich,filterRoutes,filterFlights,sortRoutes,sortFlights,airlineKey,isTimed,safeBookingUrl,airportPoint,graphEdges,displayCity,daysBetween} from '../model.js';
+import {mergeAuditBatches,enrich,filterRoutes,filterFlights,sortRoutes,sortFlights,airlineKey,isTimed,safeBookingUrl,airportPoint,graphEdges,displayCity,daysBetween,flightAllowed} from '../model.js';
 
 const readRaw = name=>JSON.parse(fs.readFileSync(new URL('../data/'+name+'.json',import.meta.url),'utf8'));
 const auditIndex=readRaw('audit-index');
@@ -632,4 +632,25 @@ test('UK distinct Bangor stops, published Scottish ferry tariff and tentative ra
  assert(b.stations['rail:BANGORNORTHERNIRELAND'].lat>54);
  assert(b.connections.every(f=>['rail','ferry'].includes(f.mode)&&f.date===null));
  assert(b.routes.length===40&&b.routes.every(r=>r.flight_count>0&&r.rail_count>0&&r.some_times_unconfirmed));
+});
+
+test('Eindhoven closure blocks only flight days through July 18; TAP preserves advertised fare provenance',()=>{
+ assert.equal(flightAllowed({origin:'EIN',destination:'VIE',date:'2027-07-18'}),false);
+ assert.equal(flightAllowed({origin:'VIE',destination:'EIN',date:'2027-07-18',arrival_date:'2027-07-19'}),true);
+ assert.equal(flightAllowed({origin:'EIN',destination:'VIE',date:'2027-07-19'}),true);
+ assert.equal(flightAllowed({mode:'rail',origin:'EIN',destination:'VIE',date:'2027-07-08'}),true);
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-ryanair-batch20-portugal-volotea.json',import.meta.url),'utf8'));
+ const c=b.fare_checks.checks;
+ assert.deepEqual(c['volotea|MRS|DBV|2027-07-03'].slice(0,5),['priced',37,'15:00','2027-07-03','16:50']);
+ assert.deepEqual(c['wizz|OPO|FCO|2027-07-06'].slice(0,5),['advertised',59.99,'09:00',null,null]);
+ assert.equal(airlineKey('TAP Air Portugal'),'tapairportugal');
+ assert(c['tapairportugal|LIS|FAO|2027-07-27'][9].includes('carrier checkout'));
+ assert(c['easyjet|FAO|ORY|2027-07-03'][9].includes('two travellers'));
+ assert(!c['transavia|OPO|ORY|2027-07-01']);
+ assert.equal(Object.keys(c).filter(k=>k.startsWith('volotea|')&&c[k][0]==='priced').length,149);
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
+ assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,6);
+ const current=enrich(auditMerged.flights,auditMerged.routes,auditMerged.airports,auditMerged.checks);
+ const tap=current.flights.find(f=>f.origin==='LIS'&&f.destination==='FAO'&&f.date==='2027-07-27'&&airlineKey(f.airline)==='tapairportugal');
+ assert.equal(tap?.fareState,'advertised');
 });

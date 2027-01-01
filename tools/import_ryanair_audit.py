@@ -16,6 +16,7 @@ p.add_argument('--extra-fares',type=pathlib.Path,help='Optional independently da
 p.add_argument('--official-fares',type=pathlib.Path,help='Live airline booking-calendar/selected-availability evidence, distinct from cached ads; direct one adult EUR only')
 p.add_argument('--route-cap',type=int,default=80)
 args=p.parse_args()
+from airport_availability import flight_allowed
 if not re.fullmatch(r'[a-zA-Z0-9_-]+',args.slug):p.error('invalid slug')
 root=pathlib.Path('.')
 def load(n):return json.loads((root/n).read_text())
@@ -76,7 +77,7 @@ def add(o,d,t,p,dp,ar,src,no,authoritative=False,oinfo=None,dinfo=None):
  global above
  if not isinstance(p,(int,float)) or not p>0 or not '2027-07-01'<=t<='2027-08-31':return
  if p>=60:above+=1
- if o in excluded or d in excluded:return
+ if o in excluded or d in excluded or not flight_allowed(o,d,t,ar[:10] if ar else None):return
  k='|'.join(['ryanair',o,d,t])
  if p<60:
   direct_cheap[(o,d)].append(p)
@@ -116,7 +117,7 @@ extra_added=0
 if args.extra_fares:
  for x in json.loads(args.extra_fares.read_text()):
   o,d,t=x['origin'],x['destination'],x['date'];price=x['price_eur'];carrier_key=ak(x['airline'])
-  if x.get('direct') is not True or x.get('status')!='advertised' or not 0<price<60 or not '2027-07-01'<=t<='2027-08-31' or o in excluded or d in excluded or not (ap(o) and ap(d)):continue
+  if x.get('direct') is not True or x.get('status')!='advertised' or not 0<price<60 or not '2027-07-01'<=t<='2027-08-31' or o in excluded or d in excluded or not flight_allowed(o,d,t) or not (ap(o) and ap(d)):continue
   k='|'.join([carrier_key,o,d,t])
   if checks.get(k,[None])[0]=='priced':continue
   old=checks.get(k)
@@ -138,7 +139,7 @@ if args.official_fares:
  for x in json.loads(args.official_fares.read_text()):
   a=ak(x['airline']);domain=official_hosts.get(a);o,d,t=x['origin'],x['destination'],x['date'];price=x['price_eur'];kind=x['observation']
   if not domain or not official_url(x.get('source',''),domain) or not official_url(x.get('booking_url',''),domain) or x.get('currency')!='EUR' or x.get('direct') is not True:continue
-  if kind not in ('live_booking_calendar','live_selected_availability') or not isinstance(price,(int,float)) or not 0<price<60 or not '2027-07-01'<=t<='2027-08-31' or o in excluded or d in excluded or not (ap(o) and ap(d)):continue
+  if kind not in ('live_booking_calendar','live_selected_availability') or not isinstance(price,(int,float)) or not 0<price<60 or not '2027-07-01'<=t<='2027-08-31' or o in excluded or d in excluded or not flight_allowed(o,d,t,x.get('arrival_date')) or not (ap(o) and ap(d)):continue
   try:travel=date(t)
   except (TypeError,ValueError):continue
   dp=ad=ar=None
@@ -153,10 +154,10 @@ if args.official_fares:
   direct_cheap[(o,d)].append(price);official_count+=1
   update(k,['priced',round(price,2),dp,ad,ar,source_index(x['source']),x.get('flight') if kind=='live_selected_availability' else None,x['booking_url'],args.date,x.get('note','Official live fare observation; checkout unconfirmed')],True)
 # Timing-confirmed graph; construct routes around new dates in both directions.
-eligible={};carrier={'ryanair':'Ryanair','wizz':'Wizz Air','norwegian':'Norwegian','vueling':'Vueling','volotea':'Volotea','easyjet':'easyJet','eurowings':'Eurowings','transavia':'Transavia','airbaltic':'airBaltic','sas':'SAS'}
+eligible={};carrier={'ryanair':'Ryanair','wizz':'Wizz Air','norwegian':'Norwegian','vueling':'Vueling','volotea':'Volotea','easyjet':'easyJet','eurowings':'Eurowings','transavia':'Transavia','airbaltic':'airBaltic','sas':'SAS','tapairportugal':'TAP Air Portugal'}
 for k,row in checks.items():
  a,o,d,t=k.split('|');st,p,dp,ad,ar,src,no,*rest=row
- if st!='priced' or not isinstance(p,(int,float)) or not 0<p<60 or not all((dp,ad,ar)) or ad>'2027-08-31' or o not in meta or d not in meta or o in excluded or d in excluded:continue
+ if st!='priced' or not isinstance(p,(int,float)) or not 0<p<60 or not all((dp,ad,ar)) or ad>'2027-08-31' or o not in meta or d not in meta or o in excluded or d in excluded or not flight_allowed(o,d,t,ad):continue
  fc,fn=meta[o];tc,tn=meta[d];url=sources[src];bk=rest[0] if rest and rest[0] else f'https://www.ryanair.com/at/de/trip/flights/select?adults=1&teens=0&children=0&infants=0&dateOut={t}&isReturn=false&originIata={o}&destinationIata={d}' if a=='ryanair' else f'https://wizzair.com/en-gb/booking/select-flight/{o}/{d}/{t}/null/1/0/0/null' if a=='wizz' else url
  eligible[k]=dict(origin=o,destination=d,date=t,departure_time=dp,arrival_date=ad,arrival_time=ar,price=p,airline=carrier.get(a,a),flight=no,status='official dated fare',source=url,booking_url=bk,from_city=fc,to_city=tc,from_name=fn,to_name=tn)
 inc=defaultdict(list);out=defaultdict(list)
