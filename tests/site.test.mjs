@@ -680,3 +680,16 @@ test('Bucharest RON calendar is provisional and Jet2 comparison fares are separa
  assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
  assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
 });
+
+test('Ireland retains Galway published seasonal timings and separates Kerry sightseeing towns',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-ireland-rail-ferry.json',import.meta.url),'utf8')).rail;
+ const f=b.connections.find(x=>x.from_name==='Galway'&&x.to_name==='Inis Mór (Kilronan)');
+ assert.equal(f.price,35);assert.equal(f.date,null);
+ assert.equal(f.published_schedule[0].departure_time,'09:30');
+ assert.equal(f.published_schedule[0].valid_to,'2027-10-03');
+ const k=b.connections.find(x=>x.from_name==='Dublin'&&x.to_name==='Killarney');
+ const t=b.connections.find(x=>x.from_name==='Dublin'&&x.to_name==='Tralee');
+ assert(k.to_city!==t.to_city);
+ assert(b.connections.filter(x=>x.from_name==='Manulla Junction'||x.to_name==='Manulla Junction').every(x=>!x.route_eligible));
+ assert.equal(b.routes.length,0);
+});
