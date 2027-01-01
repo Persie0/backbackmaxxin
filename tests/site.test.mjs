@@ -586,3 +586,15 @@ test('Spain FGC fares and Portugal cross-border tariff are mapped without invent
  assert(b.connections.filter(x=>x.operator==='GNV').every(x=>x.route_eligible===false));
  assert(b.routes.length===40&&b.routes.every(r=>r.flight_count>0&&r.rail_count>0&&r.some_times_unconfirmed));
 });
+
+test('Madrid/Bilbao Wizz and Lyon easyJet stay provisional while Volotea selected times are checked',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-ryanair-batch18-madrid-bilbao-volotea.json',import.meta.url),'utf8'));
+ const c=b.fare_checks.checks,v=c['volotea|BRI|MPL|2027-07-06'],w=c['wizz|BIO|MXP|2027-07-22'],e=c['easyjet|LYS|BUD|2027-08-23'];
+ assert.deepEqual(v.slice(0,5),['priced',33.91,'14:50','2027-07-06','16:50']);
+ assert.equal(Object.keys(c).filter(k=>k.startsWith('volotea|')&&c[k][0]==='priced').length,58);
+ assert.deepEqual(w.slice(0,5),['advertised',17.99,'22:00',null,null]);
+ assert(e[0]==='advertised'&&e[9].includes('1-adult quote not verified'));
+ assert(!c['volotea|BRI|MPL|2027-07-02']);
+ assert(b.routes.filter(r=>!r.some_times_unconfirmed).length===80);
+ assert(b.routes.filter(r=>r.some_times_unconfirmed).length===40);
+});
