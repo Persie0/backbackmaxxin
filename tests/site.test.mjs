@@ -1313,3 +1313,16 @@ test('Marseille–Athens selected fares remain distinct from Nordic advertised b
  assert(c['airbaltic|RIX|PLQ|2027-07-12'][9].includes('40×30×15'));
  assert(!Object.keys(c).some(k=>k.includes('|NTE|PRG|')||k.includes('|PRG|NTE|')));
 });
+
+test('Armenia maps verified train stops without turning old tariffs or seasonal timetables into 2027 bookings',()=>{
+ const b=readRaw('audit-batches/2027-01-01-armenia-rail-ferry').rail;
+ assert.equal(b.connections.length,783);
+ assert.equal(Object.keys(b.stations).length,45);
+ assert(b.connections.every(f=>f.mode==='rail'&&f.price===null&&!f.route_eligible&&f.date===null));
+ assert(b.connections.some(f=>f.from_name==='Yerevan'&&f.to_name==='Gyumri'&&f.operator.includes('Gyumri regional')&&f.notes.includes('07:55–11:03')));
+ assert(b.connections.some(f=>f.from_name==='Yerevan'&&f.to_name==='Araks'&&f.operator.includes('Araks regional')));
+ assert(b.connections.some(f=>f.from_name==='Yerevan'&&f.to_name==='Shorzha'&&f.origin_station.includes('terminal unconfirmed')));
+ assert(!b.connections.some(f=>[f.from_name,f.to_name].includes('Erasx')));
+ assert(b.stations['rail:AYGEVAN']&&b.stations['rail:AYGEVANHALT']&&b.stations['rail:ARARATST']&&b.stations['rail:ARARATHALT']);
+ assert.equal(b.routes.length,0);
+});

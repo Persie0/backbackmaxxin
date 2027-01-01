@@ -1,0 +1,21 @@
+# Armenien — Bahn und Sehenswürdigkeiten (1. Januar 2027)
+
+783 gerichtete Fahrplanverbindungen, 45 zusätzliche Bahnstationen/Haltepunkte auf der Karte, 83 Sehenswürdigkeiten (27 unabhängig aus Armenia.travel ergänzt). Keine bestätigten Juli/August-2027-Tarife oder tagesgenauen Sommerabfahrten aus diesem Durchgang; alle neuen Kanten bleiben für automatisch generierte Reisen gesperrt.
+
+## Fahrplan
+- [Aktuelles veröffentlichtes Streckenverzeichnis](https://www.railway.am/en/) und [offizielle Fahrplandaten](https://www.railway.am/js/schedule-full.js): täglich drei Regionalzugpaare zwischen Yerevan und Gyumri (681/682, 684/685, 687/686) mit 16 Halten. Die detaillierte JSON-Datei dokumentiert die veröffentlichten Stationszeiten je Richtung. Beispiele Yerevan→Gyumri 07:55–11:03, 14:25–17:30, 18:25–21:46; Gyumri→Yerevan 07:45–10:57, 11:55–15:05, 18:15–21:23. Zeiten sind nicht Juli/August-Buchungsbestätigung.
+- Yerevan–Araks 7010/7011, täglich 19:35–20:41 beziehungsweise 07:10–08:27; sechs Halte. Ejmiatsin Bahnhof bei Jrarat ist nicht die Kathedrale; Weiterfahrt auf der Straße nötig. Ani ist der armenische Bahnhof, nicht die Ruinenstadt in der Türkei.
+- Yerevan–Eraskh 6517/6512, tägliche Fahrplanangabe. Die grenznahe Endstation ist ausschließlich archiviert, keine touristische Verbindung über die Grenze. Gleichnamige Aygevan- und Ararat-Halte sind separat erfasst. Keine 0-Minuten-Verbindung aufgrund gleichzeitiger Tabellenzeilen.
+- Yerevan–Gyumri Express 100/101: alter Sommerfahrplan 09:15–11:25 / 19:40–21:50; [Abfahrt zurück seit 25.9.2026 auf 17:55 geändert](https://www.railway.am/en/news-single?id=392). Offizielle Buchungsabfrage 2.1.2027: Express 100 09:15–11:25, 101 17:55–20:05; jeweils drei weitere Regionalzüge bestätigt. Juli 10 und August 7 lieferten keine Verbindungen; Preise vor dem Kauf nicht angezeigt. Keine Sitzplatzauswahl oder Buchung vorgenommen. Sommerfahrplan bleibt offen.
+- Lake Sevan–Shorzha: [6531/6532 saisonale Fahrplanübersicht](https://www.railway.am/en/route#shorzha&tab=schedule), Fr/Sa/So von Juni bis September, historische Fahrplanangaben 08:30–11:43 / 17:00–20:35. 2026 Saison beendet; 2027 konkrete Termine offen. Online-Fahrplan nennt Yerevan, ältere Meldung nennt Almast; Abfahrtsstation vorher bestätigen. Sevan Stadt und Haltepunkt Halbinsel getrennt. Keine bestätigte Linienfähre; Ausflugsboote keine Transportverbindung.
+- Tbilisi: [internationaler Winter-/Frühjahrsfahrplan](https://www.railway.am/en/route#tbilisi) nur bis 13.6.2027, Batumi 2026 saisonal und noch kein 2027-Sommerfahrplan. [Internationaler Verkauf](https://ticket.railway.am/en/info-content?tab=instructions) beginnt grundsätzlich 40 Tage vor Abfahrt. Kein aktiver Sommerfahrplan nach Georgien erfunden.
+
+## Kosten: historischer Vergleich, nicht buchbar
+[SCR-Tarifankündigung 1.4.2023](https://www.railway.am/ru/news-single?id=246): bis 50 km 300–400 AMD; bis 100 km 700–800 AMD; bis 160 km 1200–1400 AMD; Gyumri Express 2500 AMD (rechnerisch ca. €6,60), Shorzha 1500 AMD (ca. €3,96). [Zentralbank 30.12.2026](https://www.cba.am/en/exchange-rates-archive/) 378,8 AMD/€. Historische Preise werden nicht auf heutige Strecken oder Sommerdaten übertragen. [Lokale Buchungsseite](https://pass.railway.am/).
+
+## Orte und Sicherheit
+Gyumri Altstadt und Museen, Armavir Sardarapat/Metsamor, Vagharshapat UNESCO-Kirchen, Artashat/Dvin, Sevan/Hayravank und weitere lokale Ziele sind getrennt von tatsächlichen Haltestellen katalogisiert. 47 individuell belegte OSM-Stationen/Stopps in der Quelldatei einschließlich archivierter Eraskh und Almast; Kartenpunkte sind nicht automatisch Bahnsteige oder Sehenswürdigkeiten. © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright).
+
+[Österreichisches BMEIA](https://www.bmeia.gv.at/reise-services/reiseinformation/land/armenien/), Stand 1.1.2027: Sicherheitsstufe 2 an der Grenze zu Aserbaidschan, sonst Stufe 1; Grenzübertritte nach Aserbaidschan und in die Türkei nicht möglich. Vor Reisen in Grenzgebiete aktuelle Hinweise, Sperrgebiete und lokale Bedingungen prüfen. Der Bahnhof Eraskh erscheint nur im Quellenarchiv, nicht im Reisegraphen.
+
+[Strukturierte Quellen, Fahrplanzeiten, Haltepunkte, Sehenswürdigkeiten und Archiv](2027-01-01-armenia-rail-ferry.json).
