@@ -1424,3 +1424,16 @@ test('Naples–Skiathos selected direct prices preserve local timezone-aware tim
  assert.deepEqual(c['volotea|NAP|JSI|2027-08-19'].slice(0,5),['priced',33.91,'15:10','2027-08-19','17:45']);
  assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
 });
+
+test('Jersey dated ferry floors appear in calendars but cannot be mistaken for selected sailings',()=>{
+ const b=readRaw('audit-batches/2027-01-01-jersey-rail-ferry').rail;
+ assert.equal(b.connections.length,146);
+ const dated=b.connections.filter(f=>f.date!==null);
+ assert.equal(dated.length,126);
+ assert(b.connections.every(f=>f.mode==='ferry'&&!f.route_eligible));
+ assert(dated.every(f=>f.fareState==='advertised'&&f.departure_time===null&&f.arrival_time===null&&f.published_sailing_options.length>0&&f.price<60));
+ assert(dated.some(f=>f.destination==='ferry:JER'&&f.origin==='ferry:CARTERETFERRY'&&f.price===24.25));
+ assert(b.stations['ferry:JER']&&b.stations['ferry:JER'].name==='Elizabeth Ferry Terminal');
+ assert(!dated.some(f=>/Diélette/.test(f.from_name+' '+f.to_name)));
+ assert.equal(b.routes.length,0);
+});
