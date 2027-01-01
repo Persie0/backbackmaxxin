@@ -118,8 +118,8 @@ if args.extra_fares:
   k='|'.join([carrier_key,o,d,t])
   if checks.get(k,[None])[0]=='priced':continue
   old=checks.get(k)
-  if old and old[0]=='advertised' and old[1]<=price:continue
-  row=['advertised',round(price,2),None,None,None,source_index(x['source']),None,x['booking_url'],args.date,x['note']]
+  if old and old[0]=='advertised' and old[1]<=price and not x.get('fresh_official_calendar'):continue
+  row=['advertised',round(price,2),x.get('departure_time') if re.fullmatch(r'[0-2][0-9]:[0-5][0-9]',str(x.get('departure_time',''))) else None,None,None,source_index(x['source']),None,x['booking_url'],args.date,x['note']]
   checks[k]=row;deltas[k]=row;extra_added+=1
 # Timing-confirmed graph; construct routes around new dates in both directions.
 eligible={};carrier={'ryanair':'Ryanair','wizz':'Wizz Air','norwegian':'Norwegian','vueling':'Vueling','volotea':'Volotea','easyjet':'easyJet','eurowings':'Eurowings','transavia':'Transavia'}
