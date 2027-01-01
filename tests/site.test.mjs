@@ -22,7 +22,7 @@ test('catalogue resolves every route flight ID and airport location',()=>{
     assert(airportPoint(c.airports,f.destination),f.destination);
     assert(Number.isFinite(f.price)&&f.price>=0&&f.price<60,f.id);
     assert(f.date>='2027-07-01'&&f.date<='2027-08-31',f.id);
-    assert(['ryanair','wizz','vueling','norwegian','volotea','aegean','airbaltic','sas','easyjet','eurowings','transavia','tapairportugal','jet2','lot','pegasus','croatiaairlines','aireuropa','airserbia','aerlingus'].includes(airlineKey(f.airline)),f.id);
+    assert(['ryanair','wizz','vueling','norwegian','volotea','aegean','airbaltic','sas','easyjet','eurowings','transavia','tapairportugal','jet2','lot','pegasus','croatiaairlines','aireuropa','aircorsica','smartwings','airserbia','aerlingus'].includes(airlineKey(f.airline)),f.id);
     assert(safeBookingUrl(f).startsWith('https://'),f.id);
   }
   for(const r of allRoutes){
@@ -845,4 +845,19 @@ test('Latvia separates current Vivi tariffs, narrow-gauge historical fares and r
  assert(b.connections.filter(x=>x.operator==='Jaunā Vecrīga / Agnes').every(x=>x.day_trip_only&&!x.route_eligible));
  assert(!b.connections.some(x=>x.from_name==='Indra'||x.to_name==='Indra'));
  assert.equal(b.routes.length,0);
+});
+
+test('Rome direct calendars, regional French and Baltic fares and Heraklion overnight options retain evidence',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-ryanair-batch28-rome-france-baltic.json',import.meta.url),'utf8'));
+ const c=b.fare_checks.checks;
+ assert.deepEqual(c['wizz|FCO|BOD|2027-07-01'].slice(0,5),['advertised',29.99,'06:40',null,null]);
+ assert.equal(c['wizz|BUD|LTN|2027-07-24'][1],31.2);
+ assert.equal(airlineKey('Smartwings'),'smartwings');assert.equal(c['smartwings|PRG|VCE|2027-07-18'][1],58.82);
+ assert.equal(airlineKey('Air Corsica'),'aircorsica');assert.equal(c['aircorsica|BIA|LYS|2027-07-02'][0],'advertised');
+ assert.equal(c['airbaltic|TLL|VNO|2027-07-01'][1],39);
+ assert.deepEqual(c['aegean|ATH|HER|2027-07-12'].slice(0,5),['priced',51.62,'23:45','2027-07-13','00:35']);
+ assert(c['aegean|ATH|HER|2027-07-04'][9].includes('A3304'));
+ assert.equal(Object.keys(c).filter(k=>k.startsWith('aegean|ATH|HER|')).length,23);
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,39);
+ assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
 });
