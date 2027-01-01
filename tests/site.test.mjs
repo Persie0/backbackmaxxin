@@ -717,3 +717,16 @@ test('Denmark maps regional station coordinates and seasonal ferry rates without
  assert(b.connections.filter(f=>f.operator==='Aarhus Letbane / Midttrafik').every(f=>f.day_trip_only&&!f.route_eligible));
  assert.equal(b.routes.filter(r=>r.flight_count>0&&r.rail_count>0&&r.some_times_unconfirmed).length,40);
 });
+
+test('Romanian RON calendar, LOT and Eurowings advertisements and selected Volotea fares stay distinct',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-ryanair-batch23-romania-central-volotea.json',import.meta.url),'utf8'));
+ const c=b.fare_checks.checks;
+ assert.deepEqual(c['wizz|IAS|BGY|2027-07-07'].slice(0,5),['advertised',25.99,'20:40',null,null]);
+ assert.equal(airlineKey('LOT Polish Airlines'),'lot');
+ assert(c['lot|LUZ|WAW|2027-07-17'][9].includes('carrier checkout'));
+ assert.deepEqual(c['eurowings|VIE|STR|2027-07-27'].slice(0,5),['advertised',54.99,null,null,null]);
+ assert.deepEqual(c['volotea|NAP|NTE|2027-07-03'].slice(0,5),['priced',33.91,'09:00','2027-07-03','11:35']);
+ assert.equal(Object.keys(c).filter(k=>k.startsWith('volotea|')&&c[k][0]==='priced').length,121);
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
+ assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
+});
