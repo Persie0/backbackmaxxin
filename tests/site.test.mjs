@@ -823,3 +823,15 @@ test('Estonia latest international online tariff preserves one-direction-only st
  assert(b.connections.every(x=>x.direct!==false||!x.route_eligible));
  assert.equal(b.routes.length,0);
 });
+
+test('UK Wizz solo GBP and Aer Lingus cached one-way fares remain indicative',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-ryanair-batch27-bari-canaries-uk.json',import.meta.url),'utf8'));
+ const c=b.fare_checks.checks;
+ assert.deepEqual(c['wizz|TIA|LGW|2027-07-15'].slice(0,5),['advertised',19.2,'10:35',null,null]);
+ assert.equal(c['wizz|LTN|BTS|2027-08-31'][1],51.61);
+ assert.deepEqual(c['aerlingus|DUB|EDI|2027-07-19'].slice(0,5),['advertised',40.07,null,null,null]);
+ assert(c['aerlingus|DUB|EDI|2027-07-19'][9].includes('24 hours'));
+ assert.equal(c['easyjet|BHX|PRG|2027-08-28'][1],34.19);
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
+ assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
+});
