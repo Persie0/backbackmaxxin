@@ -528,3 +528,15 @@ test('Scandinavian local currency and Scottish easyJet fares remain provisional;
  assert.equal(safeBookingUrl({airline:'Aer Lingus',booking_url:'https://example.com/'}),'https://www.aerlingus.com/');
  assert(b.airports.BEG&&b.airports.SVG&&b.airports.INV);
 });
+
+test('Greece keeps distinct ports, closed rail segments, historical ferry tariffs and public schedule exceptions separate',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-greece-rail-ferry.json',import.meta.url),'utf8')).rail;
+ const report=JSON.parse(fs.readFileSync(new URL('../reports/2027-01-01-greece-rail-ferry.json',import.meta.url),'utf8'));
+ assert(b.stations['ferry:POROSSARONIC']&&b.stations['ferry:KEFPOROS']);
+ assert.notEqual(b.stations['ferry:POROSSARONIC'].lon,b.stations['ferry:KEFPOROS'].lon);
+ assert(b.connections.some(x=>x.from_name==='Kyllini'&&x.to_name==='Zakynthos Town'&&x.price===13.5&&x.published_schedule?.length>0));
+ assert(!b.connections.some(x=>x.from_name==='Diakopto'&&x.to_name==='Kalavryta'));
+ assert(b.connections.filter(x=>x.mode==='ferry'&&x.price_status.includes('historical')).every(x=>x.route_eligible===false));
+ assert(report.day_pattern_exceptions.some(x=>x.date==='2027-08-15'));
+ assert.equal(report.published_schedule_patterns.length,58);
+});
