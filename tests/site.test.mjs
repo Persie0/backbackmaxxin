@@ -835,3 +835,14 @@ test('UK Wizz solo GBP and Aer Lingus cached one-way fares remain indicative',()
  assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
  assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
 });
+
+test('Latvia separates current Vivi tariffs, narrow-gauge historical fares and river day cruises',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-latvia-rail-ferry.json',import.meta.url),'utf8')).rail;
+ const narrow=b.connections.filter(x=>x.operator==='Gulbene–Alūksne Bānītis');
+ assert.equal(narrow.length,90);assert(narrow.every(x=>!x.route_eligible&&x.date===null));
+ assert.equal(narrow.find(x=>x.from_name==='Gulbene'&&x.to_name==='Alūksne').price,5);
+ assert.equal(b.connections.find(x=>x.operator==='Jaunā Vecrīga / Elizabete'&&x.from_name==='Riga').price,20);
+ assert(b.connections.filter(x=>x.operator==='Jaunā Vecrīga / Agnes').every(x=>x.day_trip_only&&!x.route_eligible));
+ assert(!b.connections.some(x=>x.from_name==='Indra'||x.to_name==='Indra'));
+ assert.equal(b.routes.length,0);
+});
