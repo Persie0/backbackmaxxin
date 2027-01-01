@@ -564,3 +564,14 @@ test('French dated ferry day floors preserve local currency and do not assign ch
  const rhine=b.connections.filter(x=>x.free_service);assert(rhine.length>=6&&rhine.every(x=>x.price===0));
  assert(b.connections.filter(x=>x.operator==='SNCF Connect (rail route page)').every(x=>x.route_eligible===false));
 });
+
+test('Barcelona Wizz and Madrid advertised fares remain distinct from live Bilbao–Bari Volotea',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-ryanair-batch17-barcelona-madrid-bari.json',import.meta.url),'utf8'));
+ const c=b.fare_checks.checks,v=c['volotea|BIO|BRI|2027-07-05'],w=c['wizz|BCN|TRN|2027-07-21'];
+ assert.deepEqual(v.slice(0,5),['priced',57.56,'12:10','2027-07-05','14:45']);
+ assert(v[9].includes('non-member')&&v[9].includes('one adult'));
+ assert.equal(Object.keys(c).filter(k=>k.startsWith('volotea|')&&c[k][0]==='priced').length,26);
+ assert.deepEqual(w.slice(0,5),['advertised',17.99,'13:10',null,null]);
+ assert(b.routes.filter(r=>!r.some_times_unconfirmed).length===80);
+ assert(b.routes.filter(r=>r.some_times_unconfirmed).length===40);
+});
