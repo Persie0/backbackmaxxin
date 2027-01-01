@@ -1204,3 +1204,16 @@ test('North Macedonia keeps dated outbound schedules and historical rail prices 
  assert(!b.connections.some(f=>f.mode==='ferry'||f.to_name==='Pristina'));
  assert.equal(b.routes.length,0);
 });
+
+test('Volotea selected nonmember Monday fares remain timed and Wizz closure dates valid',()=>{
+ const b=readRaw('audit-batches/2027-01-01-ryanair-batch40-faro-rome-volotea');
+ const c=b.fare_checks.checks;
+ assert.deepEqual(c['volotea|BOD|BCN|2027-07-05'].slice(0,5),['priced',37,'10:35','2027-07-05','11:50']);
+ assert.deepEqual(c['volotea|BCN|BOD|2027-08-30'].slice(0,5),['priced',30.83,'08:40','2027-08-30','10:00']);
+ assert.equal(Object.keys(c).filter(k=>k.startsWith('volotea|')&&c[k][0]==='priced').length,18);
+ assert(Object.keys(c).filter(k=>k.startsWith('volotea|')).every(k=>new Date(k.slice(-10)+'T00:00:00Z').getUTCDay()===1));
+ assert.equal(c['wizz|BUD|EIN|2027-07-23'][1],55.99);
+ assert(!Object.keys(c).some(k=>k.includes('|EIN|')&&k.slice(-10)<='2027-07-18'&&['priced','advertised'].includes(c[k][0])));
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
+ assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,2);
+});
