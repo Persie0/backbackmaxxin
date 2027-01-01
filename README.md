@@ -42,7 +42,7 @@ Sources: [Ryanair Fare Finder](https://www.ryanair.com/at/de/fare-finder), [Wizz
 
 ## Laufende Vollständigkeitsprüfung
 
-[Missing-city audit (1 January 2027)](reports/2027-01-01-missing-cities-audit.md) · [Coverage ledger](data/coverage-audit.json)
+[Missing-city audit (1 January 2027)](reports/2027-01-01-missing-cities-audit.md) · [Coverage ledger](data/coverage-audit.json) · [Rail and ferry country coverage summary](reports/2027-01-01-ground-coverage-summary.md)
 
 Die Prüfung läuft in Batches weiter: alle erreichbaren Flughäfen, beide Richtungen, Juli/August, zusätzliche Fluggesellschaften und unabhängige Preisquellen. Ein fehlender Treffer ist kein Nachweis, dass eine Verbindung nicht existiert. Routen über Edinburgh und weitere neue Ziele sind jetzt erfasst; lokale Währungen und veröffentlichte Richtpreise bleiben separat gekennzeichnet.
 

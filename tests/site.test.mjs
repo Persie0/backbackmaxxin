@@ -1466,3 +1466,12 @@ test('Nordic independent comparisons preserve stronger Wizz evidence and add Nor
  assert(!Object.keys(c).some(k=>k.startsWith('wizz|')||k.startsWith('finnair|')||k.includes('|LPX|')));
  assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
 });
+
+test('Dubrovnik–Nantes selected fare dates preserve direct flight times and exclude undated Air Serbia floors',()=>{
+ const b=readRaw('audit-batches/2027-01-01-ryanair-batch53-kerry-klagenfurt-kalamata-katowice');const c=b.fare_checks.checks;
+ assert.equal(Object.keys(c).filter(k=>k.startsWith('volotea|')).length,21);
+ assert.deepEqual(c['volotea|DBV|NTE|2027-07-01'].slice(0,5),['priced',33.91,'19:45','2027-07-01','22:30']);
+ assert.deepEqual(c['volotea|NTE|DBV|2027-08-31'].slice(0,5),['priced',37,'06:20','2027-08-31','08:50']);
+ assert(!Object.keys(c).some(k=>k.startsWith('airserbia|')));
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
+});
