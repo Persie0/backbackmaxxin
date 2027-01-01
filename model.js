@@ -2,8 +2,8 @@
 export const DATE_FROM = '2027-07-01';
 export const DATE_TO = '2027-08-31';
 export const normalize = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-export const CARRIERS={wizz:'Wizz Air',ryanair:'Ryanair',vueling:'Vueling',norwegian:'Norwegian',easyjet:'easyJet',eurowings:'Eurowings',transavia:'Transavia',volotea:'Volotea',pegasus:'Pegasus',airserbia:'Air Serbia',airbaltic:'airBaltic',aerlingus:'Aer Lingus',sas:'SAS',aegean:'Aegean',tapairportugal:'TAP Air Portugal',rail:'Bahn',ferry:'Fähre',other:'Sonstige'};
-export const airlineKey=airline=>{const a=normalize(airline);if(/wizz/.test(a))return 'wizz';if(/ryanair|malta air|buzz|lauda/.test(a))return 'ryanair';if(a==='rail'||a==='bahn'||a==='train')return 'rail';if(a==='ferry'||a==='fähre'||a==='fahre')return 'ferry';for(const k of Object.keys(CARRIERS))if(!['wizz','ryanair','rail','other'].includes(k)&&a.replace(/[^a-z]/g,'').includes(k))return k;return 'other';};
+export const CARRIERS={wizz:'Wizz Air',ryanair:'Ryanair',vueling:'Vueling',norwegian:'Norwegian',easyjet:'easyJet',eurowings:'Eurowings',transavia:'Transavia',volotea:'Volotea',pegasus:'Pegasus',airserbia:'Air Serbia',airbaltic:'airBaltic',aerlingus:'Aer Lingus',sas:'SAS',aegean:'Aegean',tapairportugal:'TAP Air Portugal',jet2:'Jet2',rail:'Bahn',ferry:'Fähre',other:'Sonstige'};
+export const airlineKey=airline=>{const a=normalize(airline);if(/wizz/.test(a))return 'wizz';if(/jet\s*2/.test(a))return 'jet2';if(/ryanair|malta air|buzz|lauda/.test(a))return 'ryanair';if(a==='rail'||a==='bahn'||a==='train')return 'rail';if(a==='ferry'||a==='fähre'||a==='fahre')return 'ferry';for(const k of Object.keys(CARRIERS))if(!['wizz','ryanair','rail','other'].includes(k)&&a.replace(/[^a-z]/g,'').includes(k))return k;return 'other';};
 export const airlineLabel=key=>CARRIERS[key]||key;
 export const isRail=f=>f?.mode==='rail'||airlineKey(f?.airline)==='rail';
 export const isFerry=f=>f?.mode==='ferry'||airlineKey(f?.airline)==='ferry';

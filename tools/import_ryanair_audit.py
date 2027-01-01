@@ -27,6 +27,7 @@ def ak(a):
  a=a.lower()
  if 'ryanair' in a:return 'ryanair'
  if 'wizz' in a:return 'wizz'
+ if 'jet2' in a or 'jet 2' in a:return 'jet2'
  return re.sub('[^a-z]','',a)
 def checkkey(f):return '|'.join([ak(f['airline']),f['origin'],f['destination'],f['date']])
 index=load('data/audit-index.json');shardname='audit-batches/'+args.slug+'.json'
@@ -154,7 +155,7 @@ if args.official_fares:
   direct_cheap[(o,d)].append(price);official_count+=1
   update(k,['priced',round(price,2),dp,ad,ar,source_index(x['source']),x.get('flight') if kind=='live_selected_availability' else None,x['booking_url'],args.date,x.get('note','Official live fare observation; checkout unconfirmed')],True)
 # Timing-confirmed graph; construct routes around new dates in both directions.
-eligible={};carrier={'ryanair':'Ryanair','wizz':'Wizz Air','norwegian':'Norwegian','vueling':'Vueling','volotea':'Volotea','easyjet':'easyJet','eurowings':'Eurowings','transavia':'Transavia','airbaltic':'airBaltic','sas':'SAS','tapairportugal':'TAP Air Portugal'}
+eligible={};carrier={'ryanair':'Ryanair','wizz':'Wizz Air','norwegian':'Norwegian','vueling':'Vueling','volotea':'Volotea','easyjet':'easyJet','eurowings':'Eurowings','transavia':'Transavia','airbaltic':'airBaltic','sas':'SAS','tapairportugal':'TAP Air Portugal','jet2':'Jet2'}
 for k,row in checks.items():
  a,o,d,t=k.split('|');st,p,dp,ad,ar,src,no,*rest=row
  if st!='priced' or not isinstance(p,(int,float)) or not 0<p<60 or not all((dp,ad,ar)) or ad>'2027-08-31' or o not in meta or d not in meta or o in excluded or d in excluded or not flight_allowed(o,d,t,ad):continue

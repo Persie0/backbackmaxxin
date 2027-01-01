@@ -666,3 +666,17 @@ test('Netherlands preserves all-in ferry tax, pre-June domestic fares and overni
  assert(b.connections.some(x=>x.mode==='ferry'&&x.free_service&&x.day_trip_only));
  assert(b.routes.length===35&&b.routes.every(r=>r.flight_count>0&&r.rail_count>0&&r.some_times_unconfirmed&&!r.cities.includes('AMS')&&!r.cities.includes('BRU')));
 });
+
+test('Bucharest RON calendar is provisional and Jet2 comparison fares are separately filterable',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-ryanair-batch21-bucharest-uk-volotea.json',import.meta.url),'utf8'));
+ const c=b.fare_checks.checks;
+ assert.deepEqual(c['wizz|OTP|BGY|2027-08-07'].slice(0,5),['advertised',18.51,null,null,null]);
+ assert(c['wizz|OTP|BGY|2027-08-07'][9].includes('RON 99'));
+ assert.equal(airlineKey('Jet2'),'jet2');
+ assert(c['jet2|LPL|PMI|2027-07-12'][9].includes('carrier checkout'));
+ assert.deepEqual(c['volotea|FLR|PRG|2027-07-02'].slice(0,5),['priced',32.89,'06:15','2027-07-02','07:50']);
+ assert.deepEqual(c['volotea|FLR|BOD|2027-07-04'].slice(0,5),['priced',33.91,'09:15','2027-07-04','11:10']);
+ assert.equal(Object.keys(c).filter(k=>k.startsWith('volotea|')&&c[k][0]==='priced').length,52);
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
+ assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
+});
