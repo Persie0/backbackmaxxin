@@ -1361,3 +1361,19 @@ test('Iberian island quotes are advertised only and residency-sensitive or conne
  assert(!c['bintercanarias|LPA|FUE|2027-07-22']&&!c['bintercanarias|LPA|TFS|2027-07-26']&&!c['aireuropa|TFN|SPC|2027-07-01']);
  assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
 });
+
+test('Morocco distinguishes train station, airport and ferry terminal, date-unknown tariffs and actual same-train calls',()=>{
+ const b=readRaw('audit-batches/2027-01-01-morocco-rail-ferry').rail;
+ assert.equal(b.connections.length,1807);
+ assert.equal(b.connections.filter(f=>f.price!==null).length,33);
+ assert.equal(Object.keys(b.stations).length,73);
+ assert(b.connections.every(f=>['rail','ferry'].includes(f.mode)&&!f.route_eligible&&f.date===null));
+ assert(b.stations['rail:CMN']&&b.stations['rail:CMN_AIRPORT']&&b.stations['rail:CASAPORT']&&b.stations['rail:RABATVILLE']&&b.stations['rail:BENINSARRAIL']&&b.stations['ferry:NADORPORT']&&b.stations['ferry:TANGERVILLEPORT']&&b.stations['ferry:TANGERMED']);
+ assert(b.connections.some(f=>f.from_name==='Casablanca'&&f.to_name==='Marrakech'&&f.price===4.51&&f.local_fare===49&&f.operator.includes('Yalla')));
+ assert(b.connections.some(f=>f.from_name==='Casablanca'&&f.to_name==='Casablanca Mohammed V Airport'&&f.operator.includes('Al Bidaoui')));
+ assert(!b.connections.some(f=>f.from_name==='Casa Port'&&f.to_name==='Casablanca Mohammed V Airport'));
+ assert(b.connections.some(f=>f.from_name==='Azemmour Halte'&&f.to_name==='El Jadida'&&f.operator.includes('secondary')));
+ assert(b.connections.some(f=>f.from_name==='Almería Ferry Terminal'&&f.to_name==='Beni Ensar (Nador port)'&&f.price===47));
+ assert(!b.connections.some(f=>f.mode==='ferry'&&f.price>=60));
+ assert.equal(b.routes.length,0);
+});
