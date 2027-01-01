@@ -13,7 +13,7 @@ let catalogue=null, selectedId=null, view='routes', shown=30, results=[], map=nu
 const includeSet=new Set(),excludeSet=new Set();
 const val=id=>$(id).value;
 const num=id=>numberOrNull(val(id));
-const values=()=>({query:val('query'),include:[...includeSet],includeMode:val('include-mode'),exclude:[...excludeSet],fromDate:val('from-date'),toDate:val('to-date'),minDays:num('min-days'),maxDays:num('max-days'),minCities:num('min-cities'),maxCities:num('max-cities'),minStay:num('min-stay'),maxStay:num('max-stay'),total:num('total'),perLeg:num('per-leg'),airline:val('airline'),start:val('start'),end:val('end'),flightEndpoints:val('flight-endpoints'),verification:val('verification'),priceStatus:val('price-status'),transport:val('transport'),railOperator:val('rail-operator'),noAirportChanges:$('no-airport-changes').checked,noOvernight:$('no-overnight').checked,origin:val('origin'),destination:val('destination')});
+const values=()=>({query:val('query'),include:[...includeSet],includeMode:val('include-mode'),exclude:[...excludeSet],fromDate:val('from-date'),toDate:val('to-date'),minDays:num('min-days'),maxDays:num('max-days'),minCities:num('min-cities'),maxCities:num('max-cities'),minStay:num('min-stay'),maxStay:num('max-stay'),total:num('total'),perLeg:num('per-leg'),airline:val('airline'),start:val('start'),end:val('end'),flightEndpoints:val('transport')==='rail'?'':val('flight-endpoints'),verification:val('verification'),priceStatus:val('price-status'),transport:val('transport'),railOperator:val('rail-operator'),noAirportChanges:$('no-airport-changes').checked,noOvernight:$('no-overnight').checked,origin:val('origin'),destination:val('destination')});
 const badge=(label,cls)=>el('span','badge'+(cls?' '+cls:''),label);
 const button=(label,cls,handler)=>{const x=el('button',cls,label);x.type='button';x.addEventListener('click',handler);return x;};
 const metroname=(f,dir)=>displayCity(f[dir+'_city'],f[dir+'_name']||f[dir==='from'?'origin':'destination']);
@@ -200,7 +200,7 @@ function setView(next){
   refresh();
 }
 function reset(){
-  $('filters').reset();$('airline').disabled=false;$('rail-operator').disabled=false;includeSet.clear();excludeSet.clear();renderChips();$('sort').value='price';graphMode=view==='flights';selectedId=null;openGroupKey=null;selectedCity='';$('city-select').value='';$('city-direction').value='inbound';$('city-home').value='';cityOnlyMatching=false;$('city-only-matching').checked=false;refresh();
+  $('filters').reset();$('airline').disabled=false;$('rail-operator').disabled=false;$('flight-endpoints').disabled=false;includeSet.clear();excludeSet.clear();renderChips();$('sort').value='price';graphMode=view==='flights';selectedId=null;openGroupKey=null;selectedCity='';$('city-select').value='';$('city-direction').value='inbound';$('city-home').value='';cityOnlyMatching=false;$('city-only-matching').checked=false;refresh();
 }
 function current(){return results.find(r=>r.id===selectedId);}
 function routeDetail(r,target){
@@ -338,7 +338,7 @@ function wire(){
     if(e.target.id==='transport'){
       if(val('transport')==='rail')$('airline').value='';
       if(val('transport')==='flight')$('rail-operator').value='';
-      $('airline').disabled=val('transport')==='rail';$('rail-operator').disabled=val('transport')==='flight';
+      $('airline').disabled=val('transport')==='rail';$('rail-operator').disabled=val('transport')==='flight';$('flight-endpoints').disabled=val('transport')==='rail';
     }
     refresh(true,view!=='cities');});
   $('include').addEventListener('change',()=>cityChoice(includeSet,excludeSet,'include'));

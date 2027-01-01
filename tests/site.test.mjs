@@ -340,6 +340,6 @@ test('first / last trip-leg flight filters allow rail in the middle and support 
  assert.equal(filterRoutes(m.routes,{...base,transport:'rail',flightEndpoints:'either'}).length,0);
  assert(rows.some(r=>first(r)&&!last(r))&&rows.some(r=>!first(r)&&last(r)));
  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
- assert(html.includes('id="flight-endpoints"'));
+ assert(html.includes('id="flight-endpoints"'));assert(html.includes('<option value="both" selected>'));
  for(const mode of ['first','last','both','either'])assert(html.includes('value="'+mode+'"'));
 });
