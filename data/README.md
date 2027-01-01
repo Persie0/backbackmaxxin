@@ -14,3 +14,7 @@ For new dates/branches, the regular-price Wizz/Ryanair fare sources are in summa
 ## Current-price snapshot
 
 `fare-checks.json` maps carrier group, origin, destination and departure date to a current check. Priced records include observation timing/source; missing/unavailable dates are labeled, not treated as sold out or proof the flight does not exist. Historical `flights.json` and `routes.json` are retained; the site overlays fresh prices and recalculates totals and stays. New routes use only observed fares strictly below €60.
+
+## Rail and other carriers
+
+`rail.json`: `stations` are city centres/representative airports with source and coordinate type, not exact station coordinates; `connections` are published undated corridors or observed dated train departures/calendar minima; `legs` are planned itinerary rail legs with explicit `planned_date` and indicative price; `routes` references historical flight IDs plus rail connection/leg IDs. Never mark planned rail days as confirmed dated availability. `fare-checks.json` schema 2 also supports `advertised` cached airline fare candidates and an optional explicit booking URL in array slot 7 (0-based). Keep unknown times null. Rail price floors and durations may come from different services. Do not copy one-way prices to the reverse unless source explicitly supports it.

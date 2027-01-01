@@ -19,7 +19,7 @@ jobs:
       - run: npm test
       - name: Validate data schemas
         run: |
-          node -e "const fs=require('fs');for(const n of ['flights','routes','airports','summary','fare-checks'])JSON.parse(fs.readFileSync('data/'+n+'.json'));"
+          node -e "const fs=require('fs');for(const n of ['flights','routes','airports','summary','fare-checks','rail'])JSON.parse(fs.readFileSync('data/'+n+'.json'));"
   publish:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: validate
@@ -41,10 +41,10 @@ jobs:
         run: |
           mkdir -p _site/data
           cp index.html site.css site.js model.js _site/
-          cp data/flights.json data/routes.json data/airports.json data/summary.json data/fare-checks.json _site/data/
+          cp data/flights.json data/routes.json data/airports.json data/summary.json data/fare-checks.json data/rail.json _site/data/
           model_version="$(sha256sum _site/model.js | cut -c1-12)"
           sed -i "s|from './model.js'|from './model.js?v=${model_version}'|" _site/site.js
-          for name in flights routes airports summary fare-checks; do
+          for name in flights routes airports summary fare-checks rail; do
             version="$(sha256sum "_site/data/$name.json" | cut -c1-12)"
             sed -i "s|data/$name.json'|data/$name.json?v=${version}'|g" _site/site.js
           done

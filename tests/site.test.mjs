@@ -19,11 +19,11 @@ test('catalogue resolves every route flight ID and airport location',()=>{
     assert(airportPoint(c.airports,f.destination),f.destination);
     assert(Number.isFinite(f.price)&&f.price>=0&&f.price<60,f.id);
     assert(f.date>='2027-07-01'&&f.date<='2027-08-31',f.id);
-    assert(['ryanair','wizz'].includes(airlineKey(f.airline)),f.id);
+    assert(['ryanair','wizz','vueling','norwegian','volotea'].includes(airlineKey(f.airline)),f.id);
     assert(safeBookingUrl(f).startsWith('https://'),f.id);
   }
   for(const r of allRoutes){
-    assert(['VIE','BTS'].includes(r.start),r.id);
+    assert(['VIE','BTS','BUD'].includes(r.start),r.id);
     assert(['VIE','BTS','BUD'].includes(r.end),r.id);
     assert.equal(r.nights.length,r.cityCodes.length,r.id);
     assert(r.legsResolved.length===r.cityCodes.length+1,r.id);
@@ -138,7 +138,7 @@ test('published current fare snapshot and fully checked route graph are consiste
   assert.equal(snap.schema,2);assert.equal(snap.coverage.existing_priced+snap.coverage.existing_no_current_price+snap.coverage.existing_unverified,snap.coverage.existing_unique_dates);
   for(const [key,c] of Object.entries(snap.checks)){
     assert.equal(key.split('|').length,4);assert(snap.sources[c[5]]?.startsWith('https://'));
-    if(c[0]==='priced')assert(Number.isFinite(c[1])&&c[1]>0);
+    if(['priced','advertised'].includes(c[0]))assert(Number.isFinite(c[1])&&c[1]>0);
   }
   const fresh=enrich(fsData,rsData,apData,snap);
   assert.equal(fresh.unresolved,0);assert.equal(fresh.routes.length,rsData.routes.length);
@@ -202,4 +202,28 @@ test('home-airport city filter keeps only selected direct links and matching dir
   assert.equal(visibleCityGroups(none,'VIE','inbound').length,0);
   assert.equal(visibleCityGroups(none,'','inbound',true).length,0);
   assert.equal(visibleCityGroups(none,'','inbound',false).length,none.length);
+});
+
+test('rail corridors, dated trains and combined route data keep estimates separate',async()=>{
+  const {isRail,homeConnectedFlights,visibleCityGroups,cityCatalogue,transportKey}=await import('../model.js');
+  const rail=read('rail'),snap=read('fare-checks'),c=enrich(fsData,rsData,apData,snap,rail);
+  assert.equal(c.unresolved,0);assert.equal(c.routes.length,rsData.routes.length+rail.routes.length);
+  assert(rail.connections.length>=190&&rail.routes.length>=100);
+  assert(rail.connections.every(x=>x.mode==='rail'&&x.price>0&&x.price<60&&safeBookingUrl(x).startsWith('https://')));
+  const priced=rail.connections.filter(x=>x.fareState==='checked');assert(priced.length>=8&&priced.every(x=>x.date));
+  assert(rail.connections.filter(x=>x.fareState==='indicative').every(x=>x.date===null));
+  assert(rail.legs.every(x=>x.planned_date===true&&x.fareState==='indicative'&&!x.departure_time&&!x.arrival_time&&!x.arrival_date));
+  const checked=filterRoutes(c.routes,{priceStatus:'checked',perLeg:59.99});assert(checked.every(r=>r.fareState==='checked'));
+  const hybrids=filterRoutes(c.routes,{priceStatus:'checked_estimates',transport:'mixed',perLeg:59.99});assert(hybrids.length>0&&hybrids.every(r=>r.modes.includes('rail')&&r.modes.includes('flight')&&r.maxLeg<60));
+  const railOnly=filterRoutes(c.routes,{priceStatus:'checked_estimates',transport:'rail',perLeg:59.99});assert(railOnly.length&&railOnly.every(r=>r.legsResolved.every(isRail)));
+  const flights=filterFlights(c.flights,{transport:'flight',priceStatus:'checked_estimates',perLeg:59.99});
+  const trains=filterFlights(c.flights,{transport:'rail',priceStatus:'checked_estimates',perLeg:59.99});assert(trains.length>=rail.connections.length-5);
+  assert(flights.every(x=>!isRail(x))&&trains.every(isRail));
+  const mixedHome=homeConnectedFlights([...flights,...trains],'VIE');assert(mixedHome.some(isRail)&&mixedHome.some(x=>!isRail(x)));
+  assert(mixedHome.every(x=>isRail(x)?x.from_city==='VIE'||x.to_city==='VIE':x.origin==='VIE'||x.destination==='VIE'));
+  assert(visibleCityGroups(cityCatalogue(c.flights,c.airports,mixedHome,'inbound'),'VIE','inbound').every(g=>g.matching>0));
+  for (const airline of ['vueling','norwegian','volotea'])assert(flights.some(x=>airlineKey(x.airline)===airline));
+  assert(filterFlights(c.flights,{airline:'vueling',priceStatus:'checked'}).length===0);
+  assert.equal(safeBookingUrl({mode:'rail',airline:'Rail',booking_url:'javascript:alert(1)'}),'');
+  assert.equal(safeBookingUrl({airline:'Vueling',booking_url:'https://vueling.com.evil.example/'}),'https://www.vueling.com/');
 });

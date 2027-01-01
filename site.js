@@ -1,20 +1,25 @@
-import {DATE_FROM,DATE_TO,normalize,airlineKey,airlineLabel,isTimed,numberOrNull,displayCity,dateLabel,shortDate,euro,enrich,filterRoutes,filterFlights,sortRoutes,sortFlights,safeBookingUrl,airportPoint,graphEdges,fareStateLabel,cityCatalogue,flightsForCity,nearestCityPoint,homeConnectedFlights,visibleCityGroups,homeAirportSet} from './model.js';
+import {DATE_FROM,DATE_TO,normalize,airlineKey,airlineLabel,isTimed,numberOrNull,displayCity,dateLabel,shortDate,euro,enrich,filterRoutes,filterFlights,sortRoutes,sortFlights,safeBookingUrl,airportPoint,graphEdges,fareStateLabel,cityCatalogue,flightsForCity,nearestCityPoint,homeConnectedFlights,visibleCityGroups,homeAirportSet,isRail,transportKey} from './model.js';
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=String(text);return n;};
 const append=(target,...children)=>target.append(...children.filter(Boolean));
 const fmtInt=value=>new Intl.NumberFormat('de-AT').format(value);
 const sourceRepo='https://github.com/Persie0/backbackmaxxin';
-const COLORS={ryanair:'#21679d',wizz:'#b32777',other:'#71828a'};
+const COLORS={ryanair:'#21679d',wizz:'#b32777',rail:'#2b7b48',other:'#75679f'};
+const color=f=>COLORS[airlineKey(f.airline)]||COLORS.other;
+const modeCount=legs=>[legs.filter(f=>!isRail(f)).length+' Flüge',legs.filter(isRail).length+' Züge'].filter(s=>!s.startsWith('0 ')).join(' · ');
+const railDuration=f=>f.duration_min!=null?'ca. '+Math.floor(f.duration_min/60)+' h '+(f.duration_min%60)+' min':'Fahrtdauer offen';
+const costLabel=f=>['advertised','indicative'].includes(f.fareState)?'ab '+euro(f.price):euro(f.price);
 let catalogue=null, selectedId=null, view='routes', shown=30, results=[], map=null, layer=null, selectedLeg=0, graphMode=false, mapBounds=null, selectedCity='', cityGroups=[], cityBaseFlights=[], cityOnlyMatching=false;
 const includeSet=new Set(),excludeSet=new Set();
 const val=id=>$(id).value;
 const num=id=>numberOrNull(val(id));
-const values=()=>({query:val('query'),include:[...includeSet],includeMode:val('include-mode'),exclude:[...excludeSet],fromDate:val('from-date'),toDate:val('to-date'),minDays:num('min-days'),maxDays:num('max-days'),minCities:num('min-cities'),maxCities:num('max-cities'),minStay:num('min-stay'),maxStay:num('max-stay'),total:num('total'),perLeg:num('per-leg'),airline:val('airline'),start:val('start'),end:val('end'),verification:val('verification'),priceStatus:val('price-status'),noAirportChanges:$('no-airport-changes').checked,noOvernight:$('no-overnight').checked,origin:val('origin'),destination:val('destination')});
+const values=()=>({query:val('query'),include:[...includeSet],includeMode:val('include-mode'),exclude:[...excludeSet],fromDate:val('from-date'),toDate:val('to-date'),minDays:num('min-days'),maxDays:num('max-days'),minCities:num('min-cities'),maxCities:num('max-cities'),minStay:num('min-stay'),maxStay:num('max-stay'),total:num('total'),perLeg:num('per-leg'),airline:val('airline'),start:val('start'),end:val('end'),verification:val('verification'),priceStatus:val('price-status'),transport:val('transport'),railOperator:val('rail-operator'),noAirportChanges:$('no-airport-changes').checked,noOvernight:$('no-overnight').checked,origin:val('origin'),destination:val('destination')});
 const badge=(label,cls)=>el('span','badge'+(cls?' '+cls:''),label);
 const button=(label,cls,handler)=>{const x=el('button',cls,label);x.type='button';x.addEventListener('click',handler);return x;};
 const metroname=(f,dir)=>displayCity(f[dir+'_city'],f[dir+'_name']||f[dir==='from'?'origin':'destination']);
 const routeTitle=r=>r.names.join(' → ')||r.name||r.cityCodes.join(' → ');
-const airportLabel=code=>displayCity(code,catalogue?.airports?.[code]?.city||code);
+const airportLabel=code=>String(code).startsWith('rail:')?displayCity(String(code).slice(5),catalogue?.airports?.[code]?.city||String(code).slice(5))+' (Bahn)':displayCity(code,catalogue?.airports?.[code]?.city||code);
+const portText=code=>String(code).startsWith('rail:')?'Bahn · '+String(code).slice(5):code;
 function fillOptions(element,items,placeholder){
   const keep=element.value;
   element.replaceChildren(new Option(placeholder,''));
@@ -26,10 +31,14 @@ function populate(){
   fillOptions($('include'),cities.map(([k,n])=>[k,n+' ('+k+')']),'Stadt hinzufügen …');
   fillOptions($('exclude'),cities.map(([k,n])=>[k,n+' ('+k+')']),'Stadt ausschließen …');
   const aps=[...new Set(catalogue.flights.flatMap(f=>[f.origin,f.destination]))].sort((a,b)=>airportLabel(a).localeCompare(airportLabel(b),'de')||a.localeCompare(b));
-  const formatted=aps.map(code=>[code,airportLabel(code)+' ('+code+')']);
+  const formatted=aps.map(code=>[code,airportLabel(code)+(String(code).startsWith('rail:')?'':' ('+code+')')]);
   fillOptions($('origin'),formatted,'Alle');fillOptions($('destination'),formatted,'Alle');
+  const carriers=[...new Set(catalogue.flights.filter(f=>!isRail(f)).map(f=>airlineKey(f.airline)))].sort((a,b)=>airlineLabel(a).localeCompare(airlineLabel(b),'de'));
+  fillOptions($('airline'),[...carriers.map(k=>[k,'Nur '+airlineLabel(k)]),['mixed','Ryanair + Wizz Air'],['multi','Mehrere Airlines']],'Alle');
+  const operators=[...new Set(catalogue.flights.filter(isRail).map(f=>f.operator).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));
+  fillOptions($('rail-operator'),operators.map(o=>[o,o]),'Alle');
   const allCities=cityCatalogue(catalogue.flights,catalogue.airports,[]);
-  fillOptions($('city-select'),allCities.map(c=>[c.code,c.name+' · '+c.airports.join(', ')]),'Stadt auf der Karte wählen …');
+  fillOptions($('city-select'),allCities.map(c=>[c.code,c.name+' · '+c.airports.map(portText).join(', ')]),'Stadt auf der Karte wählen …');
 }
 function renderChips(){
   for(const [set,id,other] of [[includeSet,'include-chips','gewünschten'],[excludeSet,'exclude-chips','ausgeschlossenen']]){
@@ -38,31 +47,32 @@ function renderChips(){
   }
 }
 function cityChoice(target,other,id){const c=$(id).value;if(!c)return;target.add(c);other.delete(c);$(id).value='';renderChips();refresh();}
-function airportChain(legs){const node=el('div','mini-route');append(node,el('span','airport',legs[0].origin));for(let i=0;i<legs.length;i++){const leg=legs[i];if(i>0&&legs[i-1].destination!==leg.origin){append(node,el('span','ground-label','↔ Transfer'),el('span','airport ground',leg.origin));}append(node,el('span','arrow','→'),el('span','airport',leg.destination));}return node;}
+function airportChain(legs){const node=el('div','mini-route');append(node,el('span','airport',portText(legs[0].origin)));for(let i=0;i<legs.length;i++){const leg=legs[i];if(i>0&&legs[i-1].destination!==leg.origin){append(node,el('span','ground-label','↔ Transfer'),el('span','airport ground',portText(leg.origin)));}append(node,el('span','arrow','→'),el('span','airport',portText(leg.destination)));}return node;}
 function routeCard(r){
   const b=button('','result-card',()=>select(r.id,true));b.dataset.id=r.id;b.setAttribute('aria-pressed',String(r.id===selectedId));
-  const top=el('div','card-top'),title=el('div','card-title',routeTitle(r)),price=el('div','price',euro(r.total));price.append(el('small','',r.legsResolved.length+' Flüge · '+Math.max(0,r.duration-1)+' Nächte'));append(top,title,price);
+  const top=el('div','card-top'),title=el('div','card-title',routeTitle(r)),price=el('div','price',(r.fareState==='indicative'?'ab ':'')+euro(r.total));price.append(el('small','',modeCount(r.legsResolved)+' · '+Math.max(0,r.duration-1)+' Nächte'));append(top,title,price);
   const meta=el('div','card-meta',shortDate(r.date)+' – '+shortDate(r.arrival)+' · '+r.duration+' Reisetage · '+r.cityCodes.length+' Ziele · '+r.start+' → '+r.end);
-  const badges=el('div','badges');r.airlines.forEach(k=>badges.append(badge(airlineLabel(k),k==='ryanair'?'ryan':k)));
+  const badges=el('div','badges');r.airlines.forEach(k=>badges.append(badge(airlineLabel(k),k==='ryanair'?'ryan':k)));if(r.railCount)badges.append(badge('Bahn','rail'));
   append(badges,badge(fareStateLabel(r.fareState),r.fareState==='checked'?'ok':'warn'));
   append(badges,badge(r.allTimed?'Exakte Zeiten':'Zeitangaben offen',r.allTimed?'ok':'warn'));
-  if(r.airport_changes?.length)badges.append(badge('Flughafenwechsel','warn'));
+  if(r.airport_changes?.length)badges.append(badge('Flughafenwechsel','warn'));if(r.station_transfers?.length)badges.append(badge('Bahnhof / Flughafen','warn'));
   if(r.overnight_flights?.length)badges.append(badge('Über Mitternacht','warn'));
   append(b,top,meta,airportChain(r.legsResolved),badges);return b;
 }
 function flightCard(f){
   const b=button('','result-card',()=>select(f.id,true));b.dataset.id=f.id;b.setAttribute('aria-pressed',String(f.id===selectedId));
-  const top=el('div','card-top'),title=el('div','card-title',metroname(f,'from')+' → '+metroname(f,'to')),price=el('span','price',euro(f.price));append(top,title,price);
-  const time=f.departure_time?' · '+f.departure_time+(f.arrival_time?' → '+f.arrival_time:''):' · Zeiten offen';
-  const meta=el('div','card-meta',dateLabel(f.date)+time+' · '+(f.flight||'Direktflug'));
-  const badges=el('div','badges');const k=airlineKey(f.airline);append(badges,badge(airlineLabel(k),k==='ryanair'?'ryan':k),badge(isTimed(f)?'Zeiten vorhanden':'Kalenderpreis',isTimed(f)?'ok':'warn'));
+  const top=el('div','card-top'),title=el('div','card-title',metroname(f,'from')+' → '+metroname(f,'to')),price=el('span','price',costLabel(f));append(top,title,price);
+  const time=f.departure_time?' · '+f.departure_time+(f.arrival_time?' → '+f.arrival_time:''):isRail(f)?' · '+railDuration(f):' · Zeiten offen';
+  const date=isRail(f)&&!f.date?'Sommer 2027 · Datum offen':dateLabel(f.date);
+  const meta=el('div','card-meta',date+time+' · '+(isRail(f)?f.operator:(f.flight||'Direktflug')));
+  const badges=el('div','badges');const k=airlineKey(f.airline);append(badges,badge(isRail(f)?f.operator:airlineLabel(k),k==='ryanair'?'ryan':k),badge(isTimed(f)?'Zeiten vorhanden':isRail(f)?'Fahrplan / Datum prüfen':'Kalenderpreis',isTimed(f)?'ok':'warn'));
   badges.append(badge(fareStateLabel(f.fareState),f.fareState==='checked'?'ok':'warn'));
   append(b,top,meta,airportChain([f]),badges);return b;
 }
 function renderList(){
   const list=$('list');list.replaceChildren();
-  if(view==='cities'&&!selectedCity){const empty=el('div','empty');append(empty,el('strong','',cityGroups.length?'Wähle eine Stadt auf der Karte.':'Keine passenden Städte gefunden.'),el('p','',cityGroups.length?'Klicke auf einen Punkt oder wähle eine Stadt aus der Liste. Die passenden Flüge erscheinen hier.':'Ändere den Heimatflughafen, die Flugrichtung, den Zeitraum oder das Preislimit.'));list.append(empty);$('more').hidden=true;return;}
-  if(!results.length){const empty=el('div','empty');append(empty,el('strong','','Keine passenden '+(view==='routes'?'Routen':'Flüge')+' gefunden.'),el('p','','Versuche, einzelne Städte, Budget oder Zeitraum zu ändern.'),button('Filter zurücksetzen','more',reset));list.append(empty);$('more').hidden=true;return;}
+  if(view==='cities'&&!selectedCity){const empty=el('div','empty');append(empty,el('strong','',cityGroups.length?'Wähle eine Stadt auf der Karte.':'Keine passenden Städte gefunden.'),el('p','',cityGroups.length?'Klicke auf einen Punkt oder wähle eine Stadt aus der Liste. Die passenden Verbindungen erscheinen hier.':'Ändere den Heimatflughafen, die Flugrichtung, den Zeitraum oder das Preislimit.'));list.append(empty);$('more').hidden=true;return;}
+  if(!results.length){const empty=el('div','empty');append(empty,el('strong','','Keine passenden '+(view==='routes'?'Routen':'Verbindungen')+' gefunden.'),el('p','','Versuche, einzelne Städte, Budget oder Zeitraum zu ändern.'),button('Filter zurücksetzen','more',reset));list.append(empty);$('more').hidden=true;return;}
   const frag=document.createDocumentFragment();for(const r of results.slice(0,shown))frag.append(view==='routes'?routeCard(r):flightCard(r));list.append(frag);
   $('more').hidden=shown>=results.length;$('more').textContent='Weitere '+Math.min(30,results.length-shown)+' anzeigen ('+fmtInt(Math.min(shown,results.length))+' von '+fmtInt(results.length)+')';
 }
@@ -83,21 +93,21 @@ function refresh(resetLimit=true,fit=true){
     cityBaseFlights=homeConnectedFlights(filterFlights(catalogue.flights,f),home);
     cityGroups=visibleCityGroups(cityCatalogue(catalogue.flights,catalogue.airports,cityBaseFlights,direction),home,direction,onlyMatching);
     if(selectedCity&&!cityGroups.some(c=>c.code===selectedCity)){selectedCity='';selectedId=null;}
-    fillOptions($('city-select'),cityGroups.map(c=>[c.code,c.name+' · '+c.airports.join(', ')]),'Stadt auf der Karte wählen …');
+    fillOptions($('city-select'),cityGroups.map(c=>[c.code,c.name+' · '+c.airports.map(portText).join(', ')]),'Stadt auf der Karte wählen …');
     $('city-select').value=selectedCity;
-    $('city-direction').options[0].textContent=restricted?'Ab Heimatflughafen':'Flüge nach …';
-    $('city-direction').options[1].textContent=restricted?'Zum Heimatflughafen':'Flüge ab …';
+    $('city-direction').options[0].textContent=restricted?'Ab Heimatstadt':'Verbindungen nach …';
+    $('city-direction').options[1].textContent=restricted?'Zur Heimatstadt':'Verbindungen ab …';
     // The hub always limits the dots to cities that truly match the selected direction.
     $('city-only-matching').disabled=restricted;
     $('city-only-matching').checked=restricted||onlyMatching;
     results=sortFlights(flightsForCity(cityBaseFlights,selectedCity,direction),val('sort'));
     const city=cityGroups.find(c=>c.code===selectedCity);
-    $('result-title').textContent=city?('Flüge · '+city.name):'Städte entdecken';
-    $('city-selection').textContent=city?city.name+' · '+fmtInt(results.length)+' passende Flüge'+(city.minPrice!=null?' · ab '+euro(city.minPrice):''):cityGroups.length?'Wähle einen der '+fmtInt(cityGroups.length)+' Stadtpunkte.':'Keine Städte mit diesen Filtern. Ändere Preis, Zeitraum oder Flughafen.';
-    $('result-count').textContent=city?fmtInt(results.length)+' passende Flüge'+(results.length>shown?' · '+fmtInt(Math.min(shown,results.length))+' angezeigt':''):'Noch keine Stadt ausgewählt';
+    $('result-title').textContent=city?('Verbindungen · '+city.name):'Städte entdecken';
+    $('city-selection').textContent=city?city.name+' · '+fmtInt(results.length)+' passende Verbindungen'+(city.minPrice!=null?' · ab '+euro(city.minPrice):''):cityGroups.length?'Wähle einen der '+fmtInt(cityGroups.length)+' Stadtpunkte.':'Keine Städte mit diesen Filtern. Ändere Preis, Zeitraum oder Flughafen.';
+    $('result-count').textContent=city?fmtInt(results.length)+' passende Verbindungen'+(results.length>shown?' · '+fmtInt(Math.min(shown,results.length))+' angezeigt':''):'Noch keine Stadt ausgewählt';
   } else {
     results=view==='routes'?sortRoutes(filterRoutes(catalogue.routes,f),val('sort')):sortFlights(filterFlights(catalogue.flights,f),val('sort'));
-    $('result-count').textContent=fmtInt(results.length)+' '+(view==='routes'?'passende Routen':'passende Flüge')+(results.length>shown?' · '+fmtInt(Math.min(shown,results.length))+' angezeigt':'');
+    $('result-count').textContent=fmtInt(results.length)+' '+(view==='routes'?'passende Routen':'passende Verbindungen')+(results.length>shown?' · '+fmtInt(Math.min(shown,results.length))+' angezeigt':'');
   }
   if(!results.some(r=>r.id===selectedId)){selectedId=view==='cities'?null:results[0]?.id??null;selectedLeg=0;}
   $('export').disabled=!results.length;renderList();renderDetail();drawMap(fit);
@@ -118,22 +128,26 @@ function setView(next){
   $('map').setAttribute('aria-label',next==='cities'?'Interaktive Städtekarte mit auswählbaren Punkten':'Interaktive Flugroutenkarte');
   document.querySelectorAll('.route-only').forEach(n=>n.hidden=next!=='routes');
   document.querySelectorAll('.flight-only').forEach(n=>n.hidden=next==='routes');
-  const mixedOption=$('airline').querySelector('option[value="mixed"]');mixedOption.disabled=next!=='routes';mixedOption.hidden=next!=='routes';if(next!=='routes'&&val('airline')==='mixed')$('airline').value='';
-  const labels=next==='routes'?[['price','Gesamtpreis ↑'],['price-desc','Gesamtpreis ↓'],['cities','Meiste Städte'],['days','Kürzeste Reise'],['longest','Längste Reise'],['date','Frühestes Datum'],['average','Ø Preis pro Flug']]:[['price','Flugpreis ↑'],['price-desc','Flugpreis ↓'],['date','Frühestes Datum']];
+  for(const value of ['mixed','multi']){const option=$('airline').querySelector('option[value="'+value+'"]');if(option){option.disabled=next!=='routes';option.hidden=next!=='routes';}}
+  if(next!=='routes'&&['mixed','multi'].includes(val('airline')))$('airline').value='';
+  const mixedTransport=$('transport').querySelector('option[value="mixed"]');mixedTransport.disabled=next!=='routes';mixedTransport.hidden=next!=='routes';if(next!=='routes'&&val('transport')==='mixed')$('transport').value='';
+  const labels=next==='routes'?[['price','Gesamtpreis ↑'],['price-desc','Gesamtpreis ↓'],['cities','Meiste Städte'],['days','Kürzeste Reise'],['longest','Längste Reise'],['date','Frühestes Datum'],['average','Ø Preis pro Flug']]:[['price','Preis ↑'],['price-desc','Preis ↓'],['date','Frühestes Datum']];
   $('sort').replaceChildren(...labels.map(([k,v])=>new Option(v,k)));
-  $('result-title').textContent=next==='routes'?'Routen entdecken':next==='cities'?'Städte entdecken':'Einzelflüge entdecken';
-  $('map-title').textContent=next==='routes'?'Route auf der Karte':next==='cities'?'Städtekarte':'Flugnetz auf der Karte';
+  $('result-title').textContent=next==='routes'?'Routen entdecken':next==='cities'?'Städte entdecken':'Einzelverbindungen entdecken';
+  $('map-title').textContent=next==='routes'?'Route auf der Karte':next==='cities'?'Städtekarte':'Verkehrsnetz auf der Karte';
   refresh();
 }
 function reset(){
-  $('filters').reset();includeSet.clear();excludeSet.clear();renderChips();$('sort').value='price';graphMode=view==='flights';selectedId=null;selectedCity='';$('city-select').value='';$('city-direction').value='inbound';$('city-home').value='';cityOnlyMatching=false;$('city-only-matching').checked=false;refresh();
+  $('filters').reset();$('airline').disabled=false;$('rail-operator').disabled=false;includeSet.clear();excludeSet.clear();renderChips();$('sort').value='price';graphMode=view==='flights';selectedId=null;selectedCity='';$('city-select').value='';$('city-direction').value='inbound';$('city-home').value='';cityOnlyMatching=false;$('city-only-matching').checked=false;refresh();
 }
 function current(){return results.find(r=>r.id===selectedId);}
 function routeDetail(r,target){
-  const summary=el('div','detail-summary'),title=el('div'),price=el('span','price',euro(r.total));title.append(el('h3','',routeTitle(r)),el('p','',dateLabel(r.date)+' – '+dateLabel(r.arrival)+' · '+r.duration+' Reisetage · '+r.cityCodes.length+' Ziele · '+(r.catalog_id||'')));append(summary,title,price);target.append(summary);
-  if(r.fareState!=='checked')target.append(el('div','notice',fareStateLabel(r.fareState)+': '+r.checkedLegs+'/'+r.legsResolved.length+' Preise neu geprüft. Historische Preise sind keine aktuellen Buchungsangebote.'));
+  const summary=el('div','detail-summary'),title=el('div'),price=el('span','price',(r.fareState==='indicative'?'ab ':'')+euro(r.total));title.append(el('h3','',routeTitle(r)),el('p','',dateLabel(r.date)+' – '+dateLabel(r.arrival)+' · '+r.duration+' Reisetage · '+r.cityCodes.length+' Ziele · '+(r.catalog_id||'')));append(summary,title,price);target.append(summary);
+  if(r.fareState==='indicative')target.append(el('div','notice','Richtpreis: Bahn-Angebote oder veröffentlichte Flugpreise, geplante Zugtage und offene Zeiten vor Buchung prüfen. Kein bestätigtes Gesamtangebot.'));
+  else if(r.fareState!=='checked')target.append(el('div','notice',fareStateLabel(r.fareState)+': '+r.checkedLegs+'/'+r.legsResolved.length+' Preise neu geprüft. Historische Preise sind keine aktuellen Buchungsangebote.'));
   else target.append(el('div','notice','Alle Einzelpreise im neuesten Recherchelauf geprüft. Vor der Buchung erneut bestätigen.'));
   if(!r.allTimed)target.append(el('div','notice','Mindestens ein Flug hat offene Zeitangaben. Preise und Reisedauer vor der Buchung prüfen.'));
+  if(r.start==='BUD')target.append(el('div','notice','Start in Budapest: die separate Anreise aus Wien/Bratislava ist nicht im Preis enthalten.'));
   if(r.end==='BUD')target.append(el('div','notice','Rückkehr in Budapest. Die anschließende Fahrt nach Wien/Bratislava ist nicht im Flugpreis enthalten.'));
   if(r.airport_changes?.length)target.append(el('div','notice','Flughafenwechsel: '+r.airport_changes.join(' · ')));
   if(r.overnight_flights?.length)target.append(el('div','notice','Mindestens ein Flug landet nach Mitternacht. Unterkunft und Transfer beachten.'));
@@ -142,19 +156,21 @@ function routeDetail(r,target){
     legs.append(legCard(f,i));
     if(i<r.legsResolved.length-1){const n=r.nights[i];legs.append(el('div','stay',Number.isFinite(n)?n+' '+(n===1?'Nacht':'Nächte')+' in '+(r.names[i]||metroname(f,'to')):(r.names[i]||metroname(f,'to'))+' · Aufenthaltsdauer prüfen'));}
   });target.append(legs);
-  target.append(el('p','','Durchschnitt '+euro(r.average)+' pro Flug · teuerster Einzelpreis '+euro(r.maxLeg)+'. Keine Flug-, Unterkunfts- oder Transferbuchung erfolgt.'));
+  target.append(el('p','','Durchschnitt '+euro(r.average)+' pro Strecke · teuerster Einzelpreis '+euro(r.maxLeg)+'. Keine Flug-, Unterkunfts- oder Transferbuchung erfolgt.'));
 }
 function legCard(f,i){
   const card=el('article','leg'),main=el('div','leg-main'),top=el('div','leg-top'),num=view==='cities'?el('span','leg-no',String(i+1)):button(String(i+1),'leg-no',()=>{selectedLeg=i+1;graphMode=false;drawMap(true);});if(view!=='cities')num.setAttribute('aria-label','Flug '+(i+1)+' auf der Karte fokussieren');
-  append(top,num,el('span','leg-route',f.origin+' → '+f.destination));main.append(top);
-  const times=[dateLabel(f.date),f.departure_time||'Abflugzeit offen','→',f.arrival_time?(f.arrival_date&&f.arrival_date!==f.date?shortDate(f.arrival_date)+' ':'')+f.arrival_time:'Ankunftszeit offen'].join(' ');
-  append(main,el('div','small',metroname(f,'from')+' → '+metroname(f,'to')),el('div','small',times),el('div','small',(f.airline||'Fluggesellschaft')+(f.flight?' · '+f.flight:'')));
-  const right=el('div');append(right,el('div','leg-price',euro(f.price)),el('div','small',fareStateLabel(f.fareState)));
+  append(top,num,el('span','leg-route',portText(f.origin)+' → '+portText(f.destination)));main.append(top);
+  const times=[isRail(f)&&!f.date?'Sommer 2027 (Termin offen)':dateLabel(f.date)+(f.planned_date?' (geplant)':''),f.departure_time||(isRail(f)?'Abfahrtszeit offen':'Abflugzeit offen'),'→',f.arrival_time?(f.arrival_date&&f.arrival_date!==f.date?shortDate(f.arrival_date)+' ':'')+f.arrival_time:'Ankunftszeit offen'].join(' ');
+  append(main,el('div','small',metroname(f,'from')+' → '+metroname(f,'to')),el('div','small',times),el('div','small',(isRail(f)?f.operator+' · '+railDuration(f):(f.airline||'Fluggesellschaft')+(f.flight?' · '+f.flight:''))));
+  if(isRail(f))main.append(el('div','small',(f.origin_station||f.from_name)+' → '+(f.destination_station||f.to_name)),el('div','small',f.direct?'Direktzug':'Umstieg / Verbindung prüfen'));
+  const right=el('div');append(right,el('div','leg-price',costLabel(f)),el('div','small',fareStateLabel(f.fareState)));
   if(f.fareState==='checked'&&f.historicalPrice!==f.price)right.append(el('div','small','Vorher '+euro(f.historicalPrice)));
-  const link=safeBookingUrl(f);if(link){const a=el('a','booking','Bei Airline ↗');a.href=link;a.target='_blank';a.rel='noopener noreferrer';right.append(a);}
+  const link=safeBookingUrl(f);if(link){const a=el('a','booking',isRail(f)?'Beim Bahnanbieter ↗':'Bei Airline ↗');a.href=link;a.target='_blank';a.rel='noopener noreferrer';right.append(a);}
   append(card,main,right);
-  if(!isTimed(f))card.append(el('div','badge warn','Kalenderpreis · Zeiten prüfen'));
-  if(f.source){const s=el('div','small');s.style.gridColumn='1 / -1';s.append(el('span','','Quelle: '));try{const u=new URL(f.source);if(u.protocol!=='https:')throw Error('Non HTTPS');const a=el('a','','Airline-Quelle ↗');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';s.append(a);}catch{s.append(el('span','',String(f.source)));}card.append(s);}
+  if(!isTimed(f))card.append(el('div','badge warn',isRail(f)?'Richtpreis / Fahrplan prüfen':'Kalenderpreis · Zeiten prüfen'));
+  if(isRail(f)&&f.notes)card.append(el('div','small',f.notes));if(f.fare_note)card.append(el('div','small',f.fare_note));
+  if(f.source){const s=el('div','small');s.style.gridColumn='1 / -1';s.append(el('span','','Quelle: '));try{const u=new URL(f.source);if(u.protocol!=='https:')throw Error('Non HTTPS');const a=el('a','',isRail(f)?'Bahn-Quelle ↗':'Airline-Quelle ↗');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';s.append(a);}catch{s.append(el('span','',String(f.source)));}card.append(s);}
   return card;
 }
 function renderDetail(){
@@ -163,16 +179,16 @@ function renderDetail(){
   if(view==='flights'){const controls=el('div','graph-controls');const a=button('Gefiltertes Netz','outline',()=>{graphMode=true;selectedLeg=0;renderDetail();drawMap(true)});a.setAttribute('aria-pressed',String(graphMode));const b=button('Gewählter Flug','outline',()=>{graphMode=false;renderDetail();drawMap(true)});b.setAttribute('aria-pressed',String(!graphMode));b.disabled=!item;append(controls,a,b);target.append(controls);if(graphMode)target.append(el('p','',fmtInt(results.length)+' Flüge in '+fmtInt(graphEdges(results).length)+' Richtung/Carrier-Kombinationen. Wähle eine Strecke auf der Karte oder im Katalog.'));}
   if(view==='cities'){
     const city=cityGroups.find(c=>c.code===selectedCity);
-    if(!city){target.append(el('p','','Wähle einen Stadtpunkt, um An- oder Abflüge zu entdecken.'));return;}
-    target.append(el('h3','',''+city.name),el('p','','Flughäfen: '+city.airports.join(', ')+' · '+fmtInt(city.incoming)+' Anflüge · '+fmtInt(city.outgoing)+' Abflüge (mit aktiven Filtern).'));
-    if(!item){target.append(el('p','','Wähle einen Flug in der Ergebnisliste für Zeiten, Preis und Buchungslink.'));return;}
+    if(!city){target.append(el('p','','Wähle einen Stadtpunkt, um Ankünfte und Abfahrten zu entdecken.'));return;}
+    target.append(el('h3','',''+city.name),el('p','','Orte: '+city.airports.map(portText).join(', ')+' · '+fmtInt(city.incoming)+' Ankünfte · '+fmtInt(city.outgoing)+' Abfahrten (mit aktiven Filtern).'));
+    if(!item){target.append(el('p','','Wähle eine Verbindung in der Ergebnisliste für Zeiten, Preis und Buchungslink.'));return;}
     const container=el('div','detail-route');container.append(legCard(item,0));target.append(container);return;
   }
   if(!item){target.append(el('p','','Keine Auswahl für diese Filter.'));return;}
   if(view==='routes')routeDetail(item,target);else{
     target.append(el('h3','',metroname(item,'from')+' → '+metroname(item,'to')),el('div','detail-route'));
     const container=target.querySelector('.detail-route');container.append(legCard(item,0));
-    target.append(el('p','','Einzelflug aus dem recherchierten Katalog. Für einen vollständigen Reiseplan die Ansicht Reiserouten verwenden.'));
+    target.append(el('p','','Einzelverbindung aus dem recherchierten Katalog. Für einen vollständigen Reiseplan die Ansicht Reiserouten verwenden.'));
   }
 }
 function initMap(){
@@ -187,7 +203,7 @@ function initMap(){
     return true;
   }catch{$('map').hidden=true;$('map-fallback').hidden=false;return false;}
 }
-const popup=(f,extra)=>{const node=el('div');append(node,el('strong','',f.origin+' → '+f.destination),el('div','',euro(f.price)+' · '+dateLabel(f.date)),el('div','',airlineLabel(airlineKey(f.airline))+(extra?' · '+extra:'')));return node;};
+const popup=(f,extra)=>{const node=el('div');append(node,el('strong','',portText(f.origin)+' → '+portText(f.destination)),el('div','',euro(f.price)+' · '+dateLabel(f.date)),el('div','',airlineLabel(airlineKey(f.airline))+(extra?' · '+extra:'')));return node;};
 function fitMap(){if(!map)return;if(mapBounds?.length>1)map.fitBounds(window.L.latLngBounds(mapBounds),{padding:[35,35],maxZoom:8,animate:false});else if(mapBounds?.length===1)map.setView(mapBounds[0],6,{animate:false});else map.setView([46,16],4,{animate:false});}
 function drawMap(fit=false){
   if(!catalogue||!initMap())return;
@@ -200,7 +216,7 @@ function drawMap(fit=false){
       if(!c.point)continue;mapBounds.push(c.point);
       const state=c.code===selectedCity?'selected':c.matching?'available':'muted';
       const icon=L.divIcon({className:'city-marker '+state,html:'<span></span>',iconSize:[22,22],iconAnchor:[11,11]});
-      const label=c.name+' ('+c.airports.join(', ')+') · '+fmtInt(c.matching)+' passende Flüge'+(c.minPrice!=null?' · ab '+euro(c.minPrice):'');
+      const label=c.name+' ('+c.airports.map(portText).join(', ')+') · '+fmtInt(c.matching)+' passende Verbindungen'+(c.minPrice!=null?' · ab '+euro(c.minPrice):'');
       const marker=L.marker(c.point,{icon,title:label,alt:label,keyboard:true,zIndexOffset:state==='selected'?1000:0}).addTo(layer);
       marker.bindTooltip(el('span','',label),{direction:'top',offset:[0,-9]});
       marker.on('click',e=>{
@@ -217,18 +233,18 @@ function drawMap(fit=false){
       const node=marker.getElement();if(node){node.dataset.cityCode=c.code;node.setAttribute('role','button');node.setAttribute('aria-label',label);node.setAttribute('aria-pressed',String(state==='selected'));}
     }
     const home=val('city-home'),name=$('city-home').selectedOptions[0]?.textContent||'';
-    $('map-description').textContent=home?fmtInt(groups.length)+' Städte mit passenden Direktflügen · '+name:fmtInt(groups.length)+' Städte · je ein Punkt am repräsentativen Flughafen'+(cityOnlyMatching||val('city-direction')==='roundtrip'?'':' · graue Punkte ohne passende Flüge');
+    $('map-description').textContent=home?fmtInt(groups.length)+' Städte mit passenden Verbindungen · '+name:fmtInt(groups.length)+' Städte · je ein Punkt an repräsentativem Flughafen oder Stadtposition'+(cityOnlyMatching||val('city-direction')==='roundtrip'?'':' · graue Punkte ohne passende Flüge');
   } else if(view==='flights'&&graphMode){
     const edges=graphEdges(results);const ports=new Set();
     for(const edge of edges){
       const a=airportPoint(catalogue.airports,edge.origin),b=airportPoint(catalogue.airports,edge.destination);
       if(!a||!b)continue;ports.add(edge.origin);ports.add(edge.destination);
-      const line=L.polyline([a,b],{color:COLORS[airlineKey(edge.airline)],weight:2,opacity:.5,dashArray:isTimed(edge)?null:'6 5'}).addTo(layer);
+      const line=L.polyline([a,b],{color:color(edge),weight:2,opacity:.5,dashArray:isRail(edge)?'3 4':isTimed(edge)?null:'6 5'}).addTo(layer);
       line.bindTooltip(el('span','',edge.origin+' → '+edge.destination+' · ab '+euro(edge.price)+' · '+edge.count+' Flüge'));
       line.on('click',()=>select(edge.id,false));
     }
     for(const code of ports){const p=airportPoint(catalogue.airports,code);if(!p)continue;mapBounds.push(p);const m=L.circleMarker(p,{radius:5,color:'#173c51',fillColor:'#f6ffff',fillOpacity:1,weight:1.6}).addTo(layer);const label=el('div','',airportLabel(code)+' ('+code+')');m.bindTooltip(label);}
-    $('map-description').textContent='Gefiltertes Flugnetz · Linien schematisch · '+ports.size+' Flughäfen';
+    $('map-description').textContent='Gefiltertes Verkehrsnetz · Linien schematisch · '+ports.size+' Flughäfen';
   } else if(item){
     const legs=view==='routes'?item.legsResolved:[item],locations=new Map();
     function point(code,no,end){const p=airportPoint(catalogue.airports,code);if(!p)return;if(!locations.has(code))locations.set(code,{p,nums:[],end:false});const m=locations.get(code);m.nums.push(no);m.end||=end;return p;}
@@ -237,26 +253,32 @@ function drawMap(fit=false){
       const a=point(f.origin,i===0?0:i,i===0),b=point(f.destination,i+1,i===legs.length-1);
       if(!a||!b)return;
       const active=selectedLeg===0||selectedLeg===i+1;
-      const line=L.polyline([a,b],{color:COLORS[airlineKey(f.airline)],weight:active?4:2,opacity:active?.9:.35,dashArray:isTimed(f)?null:'8 6'}).addTo(layer);
+      const line=L.polyline([a,b],{color:color(f),weight:active?4:2,opacity:active?.9:.35,dashArray:isRail(f)?'3 4':isTimed(f)?null:'8 6'}).addTo(layer);
       line.bindPopup(popup(f,'Flug '+(i+1)));line.on('click',()=>{selectedLeg=i+1;});
       if(active){mapBounds.push(a,b);}
     });
     for(const [code,m] of locations){const nums=[...new Set(m.nums)];const icon=L.divIcon({className:'marker-number'+(m.end?' endpoint':''),html:nums.join('/'),iconSize:[30,30],iconAnchor:[15,15]});const marker=L.marker(m.p,{icon,title:airportLabel(code)+' '+code}).addTo(layer);const note=el('div');append(note,el('strong','',airportLabel(code)+' ('+code+')'),el('div','',catalogue.airports[code]?.name||code));marker.bindPopup(note);}
-    $('map-description').textContent='Flughafenpositionen · '+legs.length+' '+(legs.length===1?'Flug':'Flüge')+' · Linien schematisch';
+    $('map-description').textContent='Flughafen- / Stadtpositionen · '+legs.length+' '+(legs.length===1?'Flug':'Flüge')+' · Linien schematisch';
   } else $('map-description').textContent='Keine passenden Flugstrecken';
   if(fit)fitMap();
 }
 async function json(path){const res=await fetch(path,{cache:'no-cache'});if(!res.ok)throw new Error(path+': HTTP '+res.status);return res.json();}
 function exportResults(){
   if(!results.length)return;
-  const rows=view==='routes'?[['Route','Beginn','Ende','Startflughafen','Endflughafen','Ziele','Reisetage','Gesamtpreis EUR','Flüge','Beobachtung','Fluglinks'],...results.map(r=>[r.catalog_id||r.id,r.date,r.arrival,r.start,r.end,r.names.join(' → '),r.duration,r.total.toFixed(2),r.legsResolved.length,fareStateLabel(r.fareState)+' · '+(r.allTimed?'Exakte Zeiten':'Zeiten offen'),r.legsResolved.map(safeBookingUrl).join(' | ')])]:[['Flug-ID','Datum','Abflug','Ankunftsdatum','Ankunft','Von','Nach','Preis EUR','Airline','Flugnummer','Status','Buchungslink'],...results.map(f=>[f.id,f.date,f.departure_time,f.arrival_date,f.arrival_time,f.origin,f.destination,Number(f.price).toFixed(2),f.airline,f.flight,fareStateLabel(f.fareState)+' · '+f.status,safeBookingUrl(f)])];
+  const rows=view==='routes'?[['Route','Beginn','Ende','Startflughafen','Endflughafen','Ziele','Reisetage','Gesamtpreis EUR','Strecken','Verkehrsmittel','Beobachtung','Buchungslinks'],...results.map(r=>[r.catalog_id||r.id,r.date,r.arrival,r.start,r.end,r.names.join(' → '),r.duration,r.total.toFixed(2),r.legsResolved.length,modeCount(r.legsResolved),fareStateLabel(r.fareState)+' · '+(r.allTimed?'Exakte Zeiten':'Zeiten offen'),r.legsResolved.map(safeBookingUrl).join(' | ')])]:[['Verbindungs-ID','Datum','Abfahrt','Ankunftsdatum','Ankunft','Von','Nach','Preis EUR','Verkehrsmittel','Anbieter','Nummer','Bahnhof von','Bahnhof nach','Status','Buchungslink'],...results.map(f=>[f.id,f.date,f.departure_time,f.arrival_date,f.arrival_time,f.origin,f.destination,Number(f.price).toFixed(2),transportKey(f),f.operator||f.airline,f.flight,f.origin_station,f.destination_station,fareStateLabel(f.fareState)+' · '+f.status,safeBookingUrl(f)])];
   const quote=v=>{let s=String(v??'');if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
   const csv='\ufeff'+rows.map(row=>row.map(quote).join(';')).join('\r\n');
   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=el('a');a.href=url;a.download='backpackmaxxin-'+view+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function wire(){
   $('filters').addEventListener('submit',e=>e.preventDefault());
-  $('filters').addEventListener('input',e=>{if(['include','exclude'].includes(e.target.id))return;refresh(true,view!=='cities');});
+  $('filters').addEventListener('input',e=>{if(['include','exclude'].includes(e.target.id))return;
+    if(e.target.id==='transport'){
+      if(val('transport')==='rail')$('airline').value='';
+      if(val('transport')==='flight')$('rail-operator').value='';
+      $('airline').disabled=val('transport')==='rail';$('rail-operator').disabled=val('transport')==='flight';
+    }
+    refresh(true,view!=='cities');});
   $('include').addEventListener('change',()=>cityChoice(includeSet,excludeSet,'include'));
   $('exclude').addEventListener('change',()=>cityChoice(excludeSet,includeSet,'exclude'));
   $('sort').addEventListener('change',()=>refresh(true,view!=='cities'));$('export').addEventListener('click',exportResults);
@@ -268,15 +290,15 @@ function wire(){
   $('city-direction').addEventListener('change',()=>{selectedId=null;refresh(true,Boolean(val('city-home'))||val('city-direction')==='roundtrip');});
   $('city-home').addEventListener('change',()=>{selectedId=null;refresh(true,true);});
   $('city-only-matching').addEventListener('change',()=>{cityOnlyMatching=$('city-only-matching').checked;refresh(true,true);});
-  $('more').addEventListener('click',()=>{shown+=30;renderList();$('result-count').textContent=fmtInt(results.length)+' '+(view==='routes'?'passende Routen':'passende Flüge')+' · '+fmtInt(Math.min(shown,results.length))+' angezeigt';});
+  $('more').addEventListener('click',()=>{shown+=30;renderList();$('result-count').textContent=fmtInt(results.length)+' '+(view==='routes'?'passende Routen':'passende Verbindungen')+' · '+fmtInt(Math.min(shown,results.length))+' angezeigt';});
   $('fit').addEventListener('click',()=>{selectedLeg=0;drawMap(true)});
   const filterToggle=button('Einblenden / ausblenden','outline',()=>{const parent=document.querySelector('.filters');const hidden=parent.classList.toggle('collapsed');filterToggle.setAttribute('aria-expanded',String(!hidden));filterToggle.textContent=hidden?'Filter einblenden':'Filter ausblenden';});filterToggle.id='filter-toggle';filterToggle.setAttribute('aria-controls','filters');filterToggle.setAttribute('aria-expanded','true');filterToggle.textContent='Filter ausblenden';document.querySelector('.filter-head').append(filterToggle);
 }
 wire();
 (async()=>{
   try{
-    const [f,r,a,s,c]=await Promise.all([json('data/flights.json'),json('data/routes.json'),json('data/airports.json'),json('data/summary.json').catch(()=>null),json('data/fare-checks.json')]);
-    catalogue=enrich(f,r,a,c);
+    const [f,r,a,s,c,rail]=await Promise.all([json('data/flights.json'),json('data/routes.json'),json('data/airports.json'),json('data/summary.json').catch(()=>null),json('data/fare-checks.json'),json('data/rail.json')]);
+    catalogue=enrich(f,r,a,c,rail);
     $('route-count').textContent=fmtInt(catalogue.routes.length);$('flight-count').textContent=fmtInt(catalogue.flights.length);$('metro-count').textContent=fmtInt(catalogue.cityNames.size);
     const stamp=s?.updated||r.updated||f.updated||'';
     $('updated').textContent='Recherche: '+(stamp?dateLabel(String(stamp).slice(0,10)):'Datum offen')+(c?.coverage?' · '+fmtInt(c.coverage.existing_priced)+' / '+fmtInt(c.coverage.existing_unique_dates)+' alte Flugdaten neu bepreist':'')+(catalogue.unresolved?' · '+catalogue.unresolved+' nicht auflösbare Routen':'');

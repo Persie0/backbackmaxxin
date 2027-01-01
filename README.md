@@ -16,9 +16,19 @@ A dated flight-graph catalogue for low-cost sightseeing trips in July and August
 
 The **Städtekarte** tab shows one clickable dot for every catalogued metro city at its representative airport. Select a dot (or the keyboard-accessible city dropdown) to list inbound, outbound or both directions with the same date, price, airline and price-verification filters. Grey markers remain visible when no flights match; multiple airports of one city are grouped. The Heimatflughafen filter restricts markers and fare lists to direct connections with Vienna, Bratislava, Budapest, or combinations. “Beide Richtungen vorhanden” requires both directional fare records, not a confirmed date-matched itinerary. Route and flight-network maps still work independently.
 
+## Flug + Bahn and additional airlines (1 January)
+
+- **228 rail price records** (192 directional tariff corridors and 36 dated OUIGO calendar/departure offers), 85 train-connected cities.
+- 1,800 flight–train itinerary examples and 500 rail-only examples. The site marks train price floors and planned travel dates as **Richtpreis**, not a promised timetable or quote.
+- 51 Norwegian and 51 Volotea dated regular fares; 61 Vueling cached date-specific advertisements (no live itinerary confirmation). 900 additional flight-loop variants include these carriers. easyJet two-person per-person fare display was not accepted as a one-adult fare.
+- Filter by Flug/Bahn/Kombination, airline, rail operator, date, current or indicative price status and origin / destination. City dots and home-city filters include stations, and map rail segments are schematic.
+- [Expansion report](reports/2027-01-01-rail-airline-expansion.md) · [Rail connection CSV](reports/2027-01-01-rail-connections.csv) · [Airline price CSV](reports/2027-01-01-other-airlines.csv) · [New route CSV](reports/2027-01-01-rail-and-carrier-routes.csv).
+
+City coordinates: GeoNames (CC BY 4.0) and representative airports from OurAirports. Station names in each leg; no claim that map points are actual platforms. Ground transfers between airports and railway stations are extra.
+
 ## Constraints
 
-Depart from Vienna (VIE) or Bratislava (BTS); final flight may also arrive in Budapest (BUD), with separately arranged ground transport home. Flights are nonstop, one adult, entire trip in July/August 2027. Stay 2–3 nights per distinct sightseeing city, up to 4 in larger cities. Exclude Amsterdam, Brussels/Charleroi, Stockholm. Prioritize routes under €30/leg; new route cap strictly below €60. Costs are fare snapshots, not bookings; optional bags, ground transport, food and hotels are not included. Time and price must be reconfirmed before buying.
+Home cities Vienna (VIE), Bratislava (BTS) or Budapest (BUD), with any additional journey to/from Budapest separately arranged. Flights are nonstop, one adult, entire trip in July/August 2027. Stay 2–3 nights per distinct sightseeing city, up to 4 in larger cities. Exclude Amsterdam, Brussels/Charleroi, Stockholm. Prioritize routes under €30/leg; new route cap strictly below €60. Costs are fare snapshots, not bookings; optional bags, ground transport, food and hotels are not included. Time and price must be reconfirmed before buying.
 
 ## Data
 
