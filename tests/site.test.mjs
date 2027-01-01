@@ -491,3 +491,14 @@ test('Slovenia separates two Bled stations and prevents historical ferry prices 
  assert(b.routes.every(r=>r.flight_count===0&&r.some_times_unconfirmed&&r.rail_count===3));
  assert.equal(Math.min(...b.routes.map(r=>r.total)),67.9);
 });
+
+test('Danish Wizz and GBP easyJet prices retain currency and single-traveller caveats',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-ryanair-batch14-scandinavia-glasgow.json',import.meta.url),'utf8'));
+ const c=b.fare_checks.checks,w=c['wizz|BLL|GDN|2027-07-31'],e=c['easyjet|GLA|CDG|2027-07-05'];
+ assert.deepEqual(w.slice(0,5),['advertised',15.92,'17:20',null,null]);
+ assert(w[9].includes('119 DKK')&&w[9].includes('not EUR checkout'));
+ assert.deepEqual(e.slice(0,5),['advertised',52.2,'19:35',null,null]);
+ assert(e[9].includes('based on 2')&&e[9].includes('1-adult quote not verified'));
+ assert(!c['norwegian|BGO|CHQ|2027-08-02']);
+ assert(b.routes.filter(r=>r.some_times_unconfirmed).length===40);
+});
