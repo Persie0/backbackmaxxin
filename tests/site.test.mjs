@@ -458,3 +458,16 @@ test('live airBaltic booking calendar preserves checked date prices without fabr
  assert(b.routes.filter(r=>!r.some_times_unconfirmed).length===70);
  assert(b.routes.filter(r=>r.some_times_unconfirmed).length===40);
 });
+
+test('Croatian summer ferry routes respect published direction, season and weekday',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-croatia-rail-ferry.json',import.meta.url),'utf8')).rail;
+ const ferry=b.legs.filter(x=>x.mode==='ferry');
+ assert(ferry.length>0&&b.routes.some(r=>r.ferry_count>0));
+ for(const f of ferry){
+  assert(f.planned_date&&f.fareState==='indicative'&&f.departure_time===null);
+  assert(f.published_schedule.some(s=>s.valid_from<=f.date&&s.valid_to>=f.date&&s.weekdays.includes(new Date(f.date+'T00:00:00Z').getUTCDay())));
+ }
+ const seasonal=b.connections.find(x=>x.from_name==='Korčula'&&x.to_name==='Dubrovnik');
+ assert.equal(seasonal.price,13.55);
+ assert(seasonal.published_schedule.every(s=>s.valid_to==='2027-08-29'));
+});
