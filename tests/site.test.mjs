@@ -502,3 +502,16 @@ test('Danish Wizz and GBP easyJet prices retain currency and single-traveller ca
  assert(!c['norwegian|BGO|CHQ|2027-08-02']);
  assert(b.routes.filter(r=>r.some_times_unconfirmed).length===40);
 });
+
+test('Italy coverage maps scenic stops and preserves ferry base caps as unknown total fares',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-italy-rail-ferry.json',import.meta.url),'utf8')).rail;
+ assert(b.stations['rail:TAORMINAGIARDINI']);
+ assert.equal(b.stations['ferry:MLA'].country,'MT');
+ const caps=b.connections.filter(x=>x.operator==='Grimaldi Lines');
+ assert(caps.length>=8&&caps.every(x=>x.price===null&&x.route_eligible===false));
+ assert(caps.some(x=>x.local_fare===48.61&&x.published_schedule?.length>0));
+ assert(b.connections.some(x=>x.from_name==='Bari'&&x.to_name==='Matera'&&x.price===6.4));
+ assert(b.connections.some(x=>x.from_name==='Messina'&&x.to_name==='Villa San Giovanni'&&x.price===2.5));
+ assert(!b.connections.some(x=>x.from_name==='Ivrea'&&x.to_name==='Aosta'));
+ assert(b.routes.length===3&&b.routes.every(r=>r.flight_count>0&&r.rail_count>0&&r.some_times_unconfirmed));
+});
