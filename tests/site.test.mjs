@@ -1188,3 +1188,19 @@ test('Basel market code and Turkish advertised fare evidence stay explicit',()=>
  assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,19);
  assert.deepEqual(Object.keys(b.airports).sort(),['ASR','DLM','NAV','TZX']);
 });
+
+test('North Macedonia keeps dated outbound schedules and historical rail prices separate',()=>{
+ const b=readRaw('audit-batches/2027-01-01-north-macedonia-rail-ferry').rail;
+ assert.equal(Object.keys(b.stations).length,18);
+ assert.equal(b.connections.length,50);
+ assert.equal(b.connections.filter(f=>f.price!==null).length,18);
+ const k=b.connections.find(f=>f.from_name==='Skopje'&&f.to_name==='Kumanovo');
+ assert.equal(k.price,1.41);assert.equal(k.local_fare,87);assert.equal(k.service_start_date_count,53);
+ assert.equal(BigInt('0x'+k.service_start_days_mask_hex).toString(2).replaceAll('0','').length,53);
+ assert.equal(b.connections.filter(f=>f.service_start_days_mask_hex).length,9);
+ assert(b.connections.filter(f=>f.service_start_days_mask_hex).every(f=>f.from_name==='Skopje'));
+ assert(b.connections.find(f=>f.from_name==='Skopje'&&f.to_name==='Martolci').price===null);
+ assert(b.connections.every(f=>!f.route_eligible&&f.date===null));
+ assert(!b.connections.some(f=>f.mode==='ferry'||f.to_name==='Pristina'));
+ assert.equal(b.routes.length,0);
+});
