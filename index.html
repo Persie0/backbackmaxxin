@@ -16,13 +16,13 @@
   <header class="masthead">
     <div class="brand">
       <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><rect width="44" height="44" rx="12" fill="#163c51"/><path d="M8 32 19 14l8 13 9-15" stroke="#fff" stroke-width="2.5" stroke-dasharray="3 4" stroke-linecap="round" fill="none"/><circle cx="8" cy="32" r="3" fill="#e7a64e"/><circle cx="19" cy="14" r="3" fill="#e7a64e"/><circle cx="27" cy="27" r="3" fill="#e7a64e"/><circle cx="36" cy="12" r="3" fill="#e7a64e"/></svg>
-      <div><h1>BackpackMaxxin</h1><p>Flug &amp; Bahn · Sommer 2027</p></div>
+      <div><h1>BackpackMaxxin</h1><p>Flug, Bahn &amp; Fähre · Sommer 2027</p></div>
     </div>
     <a class="repo" href="https://github.com/Persie0/backbackmaxxin" target="_blank" rel="noopener noreferrer">Forschungsdaten auf GitHub ↗</a>
   </header>
   <main>
     <section class="intro">
-      <div><h2>Viele Städte. Günstig unterwegs.</h2><p>Entdecke günstige Direktflüge und Bahnverbindungen, kombiniere Reisestopps und filtere die recherchierten Routen nach deinen Vorstellungen. Ab Wien oder Bratislava, zurück nach Wien, Bratislava oder Budapest.</p></div>
+      <div><h2>Viele Städte. Günstig unterwegs.</h2><p>Entdecke günstige Direktflüge, Bahn- und Fährverbindungen, kombiniere Reisestopps und filtere die recherchierten Routen nach deinen Vorstellungen. Ab Wien oder Bratislava, zurück nach Wien, Bratislava oder Budapest.</p></div>
       <div class="stats" aria-live="polite">
         <div><strong id="route-count">–</strong><span>Routen im Katalog</span></div>
         <div><strong id="flight-count">–</strong><span>Preisbeobachtungen</span></div>
@@ -57,26 +57,26 @@
           </div>
           <div class="filter-group">
             <h3>Verkehrsmittel &amp; Preis</h3>
-            <label class="field">Verkehrsmittel<select id="transport"><option value="">Flug und Bahn</option><option value="flight">Nur Flüge</option><option value="rail">Nur Bahn</option><option value="mixed" class="route-only">Kombination Flug &amp; Bahn</option></select></label>
+            <label class="field">Verkehrsmittel<select id="transport"><option value="">Alle Verkehrsmittel</option><option value="flight">Nur Flüge</option><option value="rail">Nur Bahn</option><option value="ferry">Nur Fähren</option><option value="mixed" class="route-only">Kombination mehrerer Verkehrsmittel</option></select></label>
             <div class="two"><label class="field route-only">Gesamt max. (€)<input type="number" id="total" min="0" step="1" placeholder="Alle"></label><label class="field">Pro Strecke max. (€)<input type="number" id="per-leg" min="0" step="0.01" value="59.99"></label></div>
             <label class="field">Fluggesellschaft<select id="airline"><option value="">Alle</option><option value="ryanair">Nur Ryanair</option><option value="wizz">Nur Wizz Air</option><option value="mixed" class="route-only">Ryanair + Wizz Air</option></select></label>
-            <label class="field">Bahnanbieter<select id="rail-operator"><option value="">Alle</option></select></label>
+            <label class="field">Bahn-/Fähranbieter<select id="rail-operator"><option value="">Alle</option></select></label>
           </div>
           <div class="filter-group route-only">
             <h3>Abflug und Rückkehr</h3>
             <div class="two"><label class="field">Start<select id="start"><option value="">Alle</option><option value="VIE">Wien (VIE)</option><option value="BTS">Bratislava (BTS)</option><option value="BUD">Budapest (BUD)</option></select></label><label class="field">Ende<select id="end"><option value="">Alle</option><option value="VIE">Wien (VIE)</option><option value="BTS">Bratislava (BTS)</option><option value="BUD">Budapest (BUD)</option></select></label></div>
-            <label class="field">Flug bei Start / Rückkehr<select id="flight-endpoints"><option value="">Egal</option><option value="first">Erste Strecke muss ein Flug sein</option><option value="last">Letzte Strecke muss ein Flug sein</option><option value="both" selected>Erste und letzte Strecke müssen Flüge sein</option><option value="either">Mindestens eine der beiden muss ein Flug sein</option></select><small>Bei „Nur Bahn“ nicht angewendet.</small></label>
+            <label class="field">Flug bei Start / Rückkehr<select id="flight-endpoints"><option value="">Egal</option><option value="first">Erste Strecke muss ein Flug sein</option><option value="last">Letzte Strecke muss ein Flug sein</option><option value="both" selected>Erste und letzte Strecke müssen Flüge sein</option><option value="either">Mindestens eine der beiden muss ein Flug sein</option></select><small>Bei „Nur Bahn“ oder „Nur Fähren“ nicht angewendet.</small></label>
             <label class="check"><input type="checkbox" id="no-airport-changes"> Keine Flughafenwechsel in Zielstädten</label>
             <label class="check"><input type="checkbox" id="no-overnight"> Keine Flüge über Mitternacht (Zeiten bestätigt)</label>
           </div>
           <div class="filter-group flight-only" hidden>
-            <h3>Flughäfen &amp; Bahnhöfe</h3>
+            <h3>Flughäfen, Bahnhöfe &amp; Häfen</h3>
             <label class="field">Abfahrtsort<select id="origin"><option value="">Alle</option></select></label>
             <label class="field">Zielort<select id="destination"><option value="">Alle</option></select></label>
           </div>
           <div class="filter-group">
             <h3>Verifizierung</h3>
-            <label class="field">Preisprüfung<select id="price-status"><option value="checked_estimates">Aktuelle Preise + Richtpreise</option><option value="checked">Nur aktuell geprüfte Preise</option><option value="estimates">Nur Richtpreise / veröffentlichte Angebote</option><option value="partial">Teilweise / historisch</option><option value="unavailable">Nicht im Kalender / Aufenthalt geändert</option><option value="all">Alle Preisbeobachtungen</option></select></label>
+            <label class="field">Preisprüfung<select id="price-status"><option value="checked_estimates">Aktuelle Preise + Richtpreise</option><option value="checked">Nur aktuell geprüfte Preise</option><option value="estimates">Nur Richtpreise / veröffentlichte Angebote</option><option value="partial">Teilweise / historisch</option><option value="unavailable">Nicht im Kalender / Aufenthalt geändert</option><option value="schedule">Fahrplan (Preis offen)</option><option value="all">Alle Preisbeobachtungen</option></select></label>
             <small>Neue Verbindungen unter 60 €; Richtpreise sind keine datierten Buchungsangebote. Historische Preise können veraltet sein.</small>
             <label class="field">Datenstand<select id="verification"><option value="">Alle inkl. Kalenderpreise</option><option value="timed">Nur mit exakten Zeiten</option><option value="provisional">Nur mit offenen Zeitangaben</option></select></label>
             <small>Kalenderpreise sind tagesbezogene Airline-Angaben; sie müssen vor Buchung bestätigt werden.</small>
@@ -104,14 +104,14 @@
         </div>
         <div id="map" aria-label="Interaktive Flugroutenkarte" role="region"></div>
         <div id="map-fallback" class="map-fallback" hidden>Die Karte konnte nicht geladen werden. Alle Flughäfen und Flüge sind unten weiterhin verfügbar.</div>
-        <div class="legend" id="route-legend"><span><i class="swatch ryan"></i>Ryanair</span><span><i class="swatch wizz"></i>Wizz Air</span><span><i class="swatch other-airline"></i>Andere Airlines</span><span><i class="swatch rail"></i>Bahn</span><span><i class="swatch provisional"></i>Offene Zeitangabe</span><span><i class="swatch transfer"></i>Flughafentransfer</span></div>
+        <div class="legend" id="route-legend"><span><i class="swatch ryan"></i>Ryanair</span><span><i class="swatch wizz"></i>Wizz Air</span><span><i class="swatch other-airline"></i>Andere Airlines</span><span><i class="swatch rail"></i>Bahn</span><span><i class="swatch ferry"></i>Fähre</span><span><i class="swatch provisional"></i>Offene Zeitangabe</span><span><i class="swatch transfer"></i>Flughafentransfer</span></div>
         <div class="legend" id="city-legend" hidden><span><i class="city-dot-key available"></i>Passende Verbindungen</span><span><i class="city-dot-key muted"></i>Keine passenden Verbindungen</span><span><i class="city-dot-key selected"></i>Ausgewählt</span></div>
         <div id="detail" class="detail"><p>Wähle eine Route aus, um alle einzelnen Flüge zu sehen.</p></div>
       </section>
     </div>
     <section class="caveats" aria-labelledby="notes-title">
       <h2 id="notes-title">Vor der Buchung</h2>
-      <div><p><strong>Flugpreise sind Momentaufnahmen.</strong> Einzelstrecken sind separate Buchungen. Kein Sitzplatz, Gepäck oder Tarif wurde reserviert. Bahn-Richtpreise sind Angebotspreise oder aktuelle Tarifuntergrenzen, nicht zwingend für Juli/August verfügbar. Flug- und Zugzeiten vor der Buchung prüfen.</p><p><strong>Leicht reisen.</strong> Die Preise beziehen sich auf einen Erwachsenen im Basistarif. Prüfe Handgepäckmaße und Zusatzkosten bei <a href="https://help.ryanair.com/hc/en-gb/articles/12888036565521-Ryanair-s-Bag-Policy" target="_blank" rel="noopener noreferrer">Ryanair</a> oder <a href="https://ssr-weu2.wizzair.com/en-gb/help-centre/booking-information-and-services/baggage/baggage-allowance" target="_blank" rel="noopener noreferrer">Wizz Air</a>.</p><p><strong>Flughafen &amp; Transfers.</strong> Unterkunft, Transfer und Rückfahrt aus Bratislava/Budapest (z. B. <a href="https://www.flixbus.at/busverbindung/fernbus-budapest-flughafen-wien" target="_blank" rel="noopener noreferrer">Bus nach Wien</a>) sind nicht enthalten. Bei Flughafenwechseln, weit entfernten Flughäfen und späten Ankünften ausreichend Zeit und Geld einplanen.</p></div>
+      <div><p><strong>Flugpreise sind Momentaufnahmen.</strong> Einzelstrecken sind separate Buchungen. Kein Sitzplatz, Gepäck oder Tarif wurde reserviert. Bahn- und Fähr-Richtpreise sind Angebotspreise oder aktuelle Tarifuntergrenzen, nicht zwingend für Juli/August verfügbar. Flug-, Bahn- und Fährzeiten vor der Buchung prüfen.</p><p><strong>Leicht reisen.</strong> Die Preise beziehen sich auf einen Erwachsenen im Basistarif. Prüfe Handgepäckmaße und Zusatzkosten bei <a href="https://help.ryanair.com/hc/en-gb/articles/12888036565521-Ryanair-s-Bag-Policy" target="_blank" rel="noopener noreferrer">Ryanair</a> oder <a href="https://ssr-weu2.wizzair.com/en-gb/help-centre/booking-information-and-services/baggage/baggage-allowance" target="_blank" rel="noopener noreferrer">Wizz Air</a>.</p><p><strong>Flughafen &amp; Transfers.</strong> Unterkunft, Transfer und Rückfahrt aus Bratislava/Budapest (z. B. <a href="https://www.flixbus.at/busverbindung/fernbus-budapest-flughafen-wien" target="_blank" rel="noopener noreferrer">Bus nach Wien</a>) sind nicht enthalten. Bei Flughafenwechseln, weit entfernten Flughäfen und späten Ankünften ausreichend Zeit und Geld einplanen.</p></div>
       <p>Der Katalog enthält recherchierte Preisbeobachtungen und abgeleitete Routen, nicht den vollständigen Flugplan. Mehrere Beobachtungen derselben Strecke können unterschiedliche Preise enthalten. Fehlende Strecken bedeuten nicht, dass keine günstigen Flüge existieren.</p><p><a href="https://github.com/Persie0/backbackmaxxin/tree/main/data" target="_blank" rel="noopener noreferrer">Alle Datendateien und Recherchequellen auf GitHub</a></p>
     </section>
   </main>

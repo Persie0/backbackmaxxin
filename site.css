@@ -52,3 +52,5 @@
 .calendar-option{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--ink)}.calendar-option:hover{background:var(--soft)}.calendar-option[aria-pressed=true]{border-color:#257187;background:#e5f1f3}
 .calendar-option-main{display:grid;gap:3px;min-width:0}.calendar-option-main strong{font-size:.85rem;line-height:1.35}.calendar-option-main span{font-size:.73rem;color:var(--muted);overflow-wrap:anywhere}.calendar-option-price{font-weight:790;color:var(--accent-dark);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:.87rem}
 @media(min-width:1061px){.workspace .results{min-width:0}}@media(max-width:700px){.calendar-grid{gap:3px}.calendar-day{min-height:59px}.calendar-price{font-size:.67rem}.calendar-page{scroll-margin:10px}.calendar-option{padding:10px}}
+
+.swatch.ferry{background:#087c88;}

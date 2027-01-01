@@ -2,11 +2,14 @@
 export const DATE_FROM = '2027-07-01';
 export const DATE_TO = '2027-08-31';
 export const normalize = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-export const CARRIERS={wizz:'Wizz Air',ryanair:'Ryanair',vueling:'Vueling',norwegian:'Norwegian',easyjet:'easyJet',eurowings:'Eurowings',transavia:'Transavia',volotea:'Volotea',pegasus:'Pegasus',airserbia:'Air Serbia',airbaltic:'airBaltic',sas:'SAS',aegean:'Aegean',rail:'Bahn',other:'Sonstige'};
-export const airlineKey=airline=>{const a=normalize(airline);if(/wizz/.test(a))return 'wizz';if(/ryanair|malta air|buzz|lauda/.test(a))return 'ryanair';if(a==='rail'||a==='bahn'||a==='train')return 'rail';for(const k of Object.keys(CARRIERS))if(!['wizz','ryanair','rail','other'].includes(k)&&a.replace(/[^a-z]/g,'').includes(k))return k;return 'other';};
+export const CARRIERS={wizz:'Wizz Air',ryanair:'Ryanair',vueling:'Vueling',norwegian:'Norwegian',easyjet:'easyJet',eurowings:'Eurowings',transavia:'Transavia',volotea:'Volotea',pegasus:'Pegasus',airserbia:'Air Serbia',airbaltic:'airBaltic',sas:'SAS',aegean:'Aegean',rail:'Bahn',ferry:'Fähre',other:'Sonstige'};
+export const airlineKey=airline=>{const a=normalize(airline);if(/wizz/.test(a))return 'wizz';if(/ryanair|malta air|buzz|lauda/.test(a))return 'ryanair';if(a==='rail'||a==='bahn'||a==='train')return 'rail';if(a==='ferry'||a==='fähre'||a==='fahre')return 'ferry';for(const k of Object.keys(CARRIERS))if(!['wizz','ryanair','rail','other'].includes(k)&&a.replace(/[^a-z]/g,'').includes(k))return k;return 'other';};
 export const airlineLabel=key=>CARRIERS[key]||key;
 export const isRail=f=>f?.mode==='rail'||airlineKey(f?.airline)==='rail';
-export const transportKey=f=>isRail(f)?'rail':'flight';
+export const isFerry=f=>f?.mode==='ferry'||airlineKey(f?.airline)==='ferry';
+export const transportKey=f=>isRail(f)?'rail':isFerry(f)?'ferry':'flight';
+export const isSurface=f=>transportKey(f)!=='flight';
+export const transportLabel=f=>({flight:'Flug',rail:'Bahn',ferry:'Fähre'})[transportKey(f)];
 export const isTimed = f => Boolean(f && /^\d{2}:\d{2}/.test(f.departure_time ?? '') && /^\d{2}:\d{2}/.test(f.arrival_time ?? '') && /^\d{4}-\d{2}-\d{2}$/.test(f.arrival_date ?? '') && !/unconfirmed/i.test(f.status ?? ''));
 export const daysBetween = (start,end) => Math.round((Date.parse(end+'T00:00:00Z')-Date.parse(start+'T00:00:00Z'))/86400000);
 export const numberOrNull = value => value === '' || value == null || !Number.isFinite(Number(value)) ? null : Number(value);
@@ -17,8 +20,8 @@ export const displayCity=(code,name)=>aliases[cityKey(code)] || name || code || 
 export const dateLabel = value => {if(!validDay(value))return 'Datum offen';const [y,m,d]=value.split('-');return d+'.'+m+'.'+y;};
 export const shortDate = value => validDay(value)?value.slice(8,10)+'.'+value.slice(5,7)+'.':'Datum offen';
 export const euro = value => value!=null&&Number.isFinite(Number(value))?new Intl.NumberFormat('de-AT',{style:'currency',currency:'EUR'}).format(Number(value)):'–';
-export const fareKey=f=>[airlineKey(f.airline),f.origin,f.destination,f.date,...(isRail(f)?[f.operator,f.departure_time||'']:[])].join('|');
-export const fareStateLabel=state=>({checked:'Preis neu geprüft',indicative:'Richtpreis · Verfügbarkeit offen',advertised:'Veröffentlichter Preis · prüfen',partial:'Teilweise neu geprüft',unverified:'Historischer Preis',unavailable:'Kein aktueller Preis',invalid:'Aufenthalt verändert'})[state]||'Historischer Preis';
+export const fareKey=f=>[airlineKey(f.airline),f.origin,f.destination,f.date,...(isSurface(f)?[f.operator,f.departure_time||'']:[])].join('|');
+export const fareStateLabel=state=>({checked:'Preis neu geprüft',indicative:'Richtpreis · Verfügbarkeit offen',advertised:'Veröffentlichter Preis · prüfen',partial:'Teilweise neu geprüft',unverified:'Historischer Preis',unavailable:'Kein aktueller Preis',invalid:'Aufenthalt verändert',schedule_only:'Fahrplan · Preis offen'})[state]||'Historischer Preis';
 function applyFare(f,checks){
   const check=checks?.[fareKey(f)];
   if(!check)return {...f,fareState:'unverified',historicalPrice:f.price};
@@ -37,6 +40,8 @@ export function mergeAuditBatches(base,batches=[]){
   const routes={...base.routes,routes:[...(base.routes?.routes??[])]};
   const airports={...base.airports,airports:{...base.airports?.airports}};
   const checks={...base.checks,sources:[...(base.checks?.sources??[])],airports:{...base.checks?.airports},checks:{...base.checks?.checks}};
+  const rail={...base.rail,stations:{...base.rail?.stations},connections:[...(base.rail?.connections??[])],legs:[...(base.rail?.legs??[])],routes:[...(base.rail?.routes??[])]};
+  const surfaceIds=new Set([...rail.connections,...rail.legs].map(x=>x.id)),surfaceRouteIds=new Set(rail.routes.map(x=>x.id));
   const sourceIndex=new Map(checks.sources.map((v,i)=>[v,i]));
   const flightIds=new Set(flights.flights.map(f=>f.id)),routeIds=new Set(routes.routes.map(r=>r.id));
   for(const b of batches){
@@ -44,6 +49,7 @@ export function mergeAuditBatches(base,batches=[]){
     for(const f of b.flights??[]){if(flightIds.has(f.id))throw Error('Duplicate audit flight ID '+f.id);flightIds.add(f.id);flights.flights.push(f);}
     for(const r of b.routes??[]){if(routeIds.has(r.id))throw Error('Duplicate audit route ID '+r.id);routeIds.add(r.id);routes.routes.push(r);}
     Object.assign(airports.airports,b.airports??{});
+    if(b.rail){Object.assign(rail.stations,b.rail.stations??{});for(const field of ['connections','legs'])for(const x of b.rail[field]??[]){if(surfaceIds.has(x.id))throw Error('Duplicate surface leg ID '+x.id);surfaceIds.add(x.id);rail[field].push(x);}for(const x of b.rail.routes??[]){if(surfaceRouteIds.has(x.id)||routeIds.has(x.id))throw Error('Duplicate surface route ID '+x.id);surfaceRouteIds.add(x.id);rail.routes.push(x);}rail.updated=b.updated??rail.updated;}
     const c=b.fare_checks??{};Object.assign(checks.airports,c.airports??{});
     const sourceMap=(c.sources??[]).map(u=>{if(!sourceIndex.has(u)){sourceIndex.set(u,checks.sources.length);checks.sources.push(u);}return sourceIndex.get(u);});
     for(const [k,v] of Object.entries(c.checks??{})){
@@ -52,7 +58,7 @@ export function mergeAuditBatches(base,batches=[]){
     }
     if(b.updated){flights.updated=b.updated;routes.updated=b.updated;airports.updated=b.updated;}
   }
-  return {flights,routes,airports,checks};
+  return {flights,routes,airports,checks,rail};
 }
 export function decodeFareChecks(data){
   if(!data||data.schema!==2)return data;
@@ -104,8 +110,8 @@ export function enrich(flightsData,routesData,airportsData,checksData=null,railD
     const names=cityCodes.map((code,i)=>displayCity(code,r.city_names?.[i]||cityNames.get(code)));
     cityCodes.forEach((code,i)=>cityNames.set(code,names[i]));
     const allTimed=(checksData||!r.some_times_unconfirmed)&&legs.every(isTimed);
-    const airlines=[...new Set(legs.filter(f=>!isRail(f)).map(f=>airlineKey(f.airline)))];
-    const modes=[...new Set(legs.map(transportKey))],railCount=legs.filter(isRail).length;
+    const airlines=[...new Set(legs.filter(f=>!isSurface(f)).map(f=>airlineKey(f.airline)))];
+    const modes=[...new Set(legs.map(transportKey))],railCount=legs.filter(isRail).length,ferryCount=legs.filter(isFerry).length;
     const maxLeg=Math.max(...legs.map(f=>Number(f.price)));
     const duration=Math.max(1,daysBetween(date,arrival)+1);
     const originalNights=Array.isArray(r.nights_by_city)?r.nights_by_city.map(Number):[];
@@ -115,7 +121,7 @@ export function enrich(flightsData,routesData,airportsData,checksData=null,railD
     const estimates=legs.filter(f=>['indicative','advertised'].includes(f.fareState)).length;
     const fareState=invalidStay?'invalid':legs.some(f=>f.fareState==='unavailable')?'unavailable':counts===legs.length?'checked':estimates&&counts+estimates===legs.length?'indicative':counts||estimates?'partial':'unverified';
     const currentOvernight=checksData?legs.filter(f=>validDay(f.arrival_date)&&f.arrival_date!==f.date).map(f=>f.origin+'→'+f.destination):r.overnight_flights;
-    return {...r,historicalTotal:r.total,fareState,checkedLegs:counts,overnight_flights:currentOvernight,legsResolved:legs,start,end,date,arrival,total,cityCodes,names,allTimed,airlines,modes,railCount,maxLeg,duration,nights,average:total/legs.length,search:normalize([r.name,r.catalog_id,start,end,...names,...(r.city_names??[]),...cityCodes,...legs.flatMap(f=>[f.from_name,f.to_name,f.from_city,f.to_city,f.origin,f.destination,f.flight,f.airline,f.operator,f.origin_station,f.destination_station])].join(' '))};
+    return {...r,historicalTotal:r.total,fareState,checkedLegs:counts,overnight_flights:currentOvernight,legsResolved:legs,start,end,date,arrival,total,cityCodes,names,allTimed,airlines,modes,railCount,ferryCount,maxLeg,duration,nights,average:total/legs.length,search:normalize([r.name,r.catalog_id,start,end,...names,...(r.city_names??[]),...cityCodes,...legs.flatMap(f=>[f.from_name,f.to_name,f.from_city,f.to_city,f.origin,f.destination,f.flight,f.airline,f.operator,f.origin_station,f.destination_station])].join(' '))};
   }).filter(Boolean);
   return {flights,routes,airports,flightById,cityNames,unresolved:routeList.length-routes.length};
 }
@@ -123,14 +129,14 @@ const containsTerms=(hay,q)=>normalize(q).split(/\s+/).filter(Boolean).every(ter
 const between=(n,min,max)=>(min==null||n>=min)&&(max==null||n<=max);
 function dateWindow(date,arrival,f){return (!f.fromDate||date>=f.fromDate)&&(!f.toDate||arrival<=f.toDate);}
 function priceStateMatches(state,mode){
-  return !mode||mode==='all'||mode==='checked'&&state==='checked'||mode==='checked_estimates'&&['checked','indicative','advertised'].includes(state)||mode==='estimates'&&['indicative','advertised'].includes(state)||mode==='partial'&&['partial','unverified'].includes(state)||mode==='unavailable'&&['unavailable','invalid'].includes(state);
+  return !mode||mode==='all'||mode==='checked'&&state==='checked'||mode==='checked_estimates'&&['checked','indicative','advertised'].includes(state)||mode==='estimates'&&['indicative','advertised'].includes(state)||mode==='partial'&&['partial','unverified'].includes(state)||mode==='unavailable'&&['unavailable','invalid'].includes(state)||mode==='schedule'&&state==='schedule_only';
 }
 function uniqueBy(items,key){const seen=new Set();return items.filter(item=>{const k=key(item);if(seen.has(k))return false;seen.add(k);return true;});}
 export function filterRoutes(routes,f={}){
   const result=routes.filter(r=>{
     if(!priceStateMatches(r.fareState,f.priceStatus))return false;
     const modes=r.modes??['flight'];
-    if(f.transport==='flight'&&(modes.length!==1||modes[0]!=='flight')||f.transport==='rail'&&(modes.length!==1||modes[0]!=='rail')||f.transport==='mixed'&&modes.length!==2)return false;
+    if(['flight','rail','ferry'].includes(f.transport)&&(modes.length!==1||modes[0]!==f.transport)||f.transport==='mixed'&&modes.length<2)return false;
     if(!dateWindow(r.date,r.arrival,f))return false;
     if(f.include?.length&&(f.includeMode==='any'?!f.include.some(c=>r.cityCodes.includes(cityKey(c))):f.include.some(c=>!r.cityCodes.includes(cityKey(c)))))return false;
     if(f.exclude?.some(c=>r.cityCodes.includes(cityKey(c))))return false;
@@ -138,13 +144,13 @@ export function filterRoutes(routes,f={}){
     if(f.start&&r.start!==f.start||f.end&&r.end!==f.end)return false;
     if(f.flightEndpoints){
       const first=r.legsResolved?.[0],last=r.legsResolved?.at(-1);
-      const firstFlight=Boolean(first&&!isRail(first)),lastFlight=Boolean(last&&!isRail(last));
+      const firstFlight=Boolean(first&&!isSurface(first)),lastFlight=Boolean(last&&!isSurface(last));
       if(f.flightEndpoints==='first'&&!firstFlight||f.flightEndpoints==='last'&&!lastFlight||f.flightEndpoints==='both'&&!(firstFlight&&lastFlight)||f.flightEndpoints==='either'&&!(firstFlight||lastFlight))return false;
     }
     if(f.total!=null&&r.total>f.total+1e-8||f.perLeg!=null&&r.maxLeg>f.perLeg+1e-8)return false;
     if(!between(r.duration,f.minDays,f.maxDays)||!between(r.cityCodes.length,f.minCities,f.maxCities))return false;
     if((f.minStay!=null||f.maxStay!=null)&&(!r.nights.length||r.nights.some(n=>!between(n,f.minStay,f.maxStay))))return false;
-    if(f.railOperator&&!r.legsResolved.some(x=>isRail(x)&&x.operator===f.railOperator))return false;
+    if(f.railOperator&&!r.legsResolved.some(x=>isSurface(x)&&x.operator===f.railOperator))return false;
     if(f.airline==='mixed'&&!(r.airlines.includes('ryanair')&&r.airlines.includes('wizz')))return false;
     if(f.airline==='multi'&&r.airlines.length<2)return false;
     if(f.airline&&!['mixed','multi'].includes(f.airline)&&(r.airlines.length!==1||r.airlines[0]!==f.airline))return false;
@@ -158,12 +164,12 @@ export function filterRoutes(routes,f={}){
 export function filterFlights(flights,f={}){
   const result=flights.filter(x=>{
     if(!priceStateMatches(x.fareState,f.priceStatus))return false;
-    if(f.transport==='flight'&&isRail(x)||f.transport==='rail'&&!isRail(x))return false;
-    if((!isRail(x)||x.date)&&!dateWindow(x.date,x.arrival_date||x.date,f))return false;
+    if(['flight','rail','ferry'].includes(f.transport)&&transportKey(x)!==f.transport)return false;
+    if((!isSurface(x)||x.date)&&!dateWindow(x.date,x.arrival_date||x.date,f))return false;
     if(f.origin&&x.origin!==f.origin||f.destination&&x.destination!==f.destination)return false;
-    if(f.perLeg!=null&&Number(x.price)>f.perLeg+1e-8)return false;
-    if(f.railOperator&&(!isRail(x)||x.operator!==f.railOperator))return false;
-    if(f.airline&&!['mixed','multi'].includes(f.airline)&&(!isRail(x)?airlineKey(x.airline)!==f.airline:true))return false;
+    if(x.price==null&&f.perLeg!=null&&f.priceStatus!=='schedule'||f.perLeg!=null&&x.price!=null&&Number(x.price)>f.perLeg+1e-8)return false;
+    if(f.railOperator&&(!isSurface(x)||x.operator!==f.railOperator))return false;
+    if(f.airline&&!['mixed','multi'].includes(f.airline)&&(!isSurface(x)?airlineKey(x.airline)!==f.airline:true))return false;
     if(f.verification==='timed'&&!isTimed(x)||f.verification==='provisional'&&isTimed(x))return false;
     return containsTerms(normalize([x.from_name,x.to_name,x.origin,x.destination,x.from_city,x.to_city,x.flight,x.airline,x.operator,x.origin_station,x.destination_station,displayCity(x.from_city),displayCity(x.to_city)].join(' ')),f.query);
   });
@@ -174,12 +180,12 @@ export function sortRoutes(routes,mode='price'){
   return [...routes].sort((a,b)=>cmp(a,b)||a.total-b.total||String(a.date||'9999').localeCompare(String(b.date||'9999'))||String(a.id).localeCompare(String(b.id)));
 }
 export function sortFlights(flights,mode='price'){
-  return [...flights].sort((a,b)=>(mode==='date'?String(a.date||'9999').localeCompare(String(b.date||'9999')):mode==='price-desc'?Number(b.price)-Number(a.price):Number(a.price)-Number(b.price))||String(a.date||'9999').localeCompare(String(b.date||'9999'))||String(a.id).localeCompare(String(b.id)));
+  return [...flights].sort((a,b)=>(mode==='date'?String(a.date||'9999').localeCompare(String(b.date||'9999')):a.price==null?b.price==null?0:1:b.price==null?-1:mode==='price-desc'?Number(b.price)-Number(a.price):Number(a.price)-Number(b.price))||String(a.date||'9999').localeCompare(String(b.date||'9999'))||String(a.id).localeCompare(String(b.id)));
 }
 const AIRLINE_HOSTS={ryanair:'ryanair.com',wizz:'wizzair.com',vueling:'vueling.com',norwegian:'norwegian.com',easyjet:'easyjet.com',eurowings:'eurowings.com',transavia:'transavia.com',volotea:'volotea.com',pegasus:'flypgs.com',airserbia:'airserbia.com',airbaltic:'airbaltic.com',sas:'flysas.com',aegean:'aegeanair.com'};
 export function safeBookingUrl(f){
   const key=airlineKey(f.airline),domain=AIRLINE_HOSTS[key];
-  try{const u=new URL(f.booking_url||f.source);if(u.protocol==='https:'&&!u.username&&!u.password&&(isRail(f)||domain&&(u.hostname===domain||u.hostname.endsWith('.'+domain))))return u.href;}catch{}
+  try{const u=new URL(f.booking_url||f.source);if(u.protocol==='https:'&&!u.username&&!u.password&&(isSurface(f)||domain&&(u.hostname===domain||u.hostname.endsWith('.'+domain))))return u.href;}catch{}
   return domain?'https://www.'+domain+'/':'';
 }
 export const airportPoint = (airports,code)=>{const a=airports[code];return a&&Number.isFinite(Number(a.lat))&&Number.isFinite(Number(a.lon))&&a.lat!=null&&a.lon!=null?[Number(a.lat),Number(a.lon)]:null;};
@@ -188,7 +194,7 @@ export function graphEdges(flights){
   for(const f of flights){
     const key=f.origin+'-'+f.destination+'-'+airlineKey(f.airline);
     const old=map.get(key);
-    if(!old)map.set(key,{...f,count:1});else{old.count++;if(Number(f.price)<Number(old.price))Object.assign(old,{...f,count:old.count});}
+    if(!old)map.set(key,{...f,count:1});else{old.count++;if((old.price==null&&f.price!=null||f.price!=null&&Number(f.price)<Number(old.price)))Object.assign(old,{...f,count:old.count});}
   }
   return [...map.values()];
 }
@@ -258,7 +264,7 @@ export function homeAirportSet(value){
 export function homeConnectedFlights(flights,homeSelection){
   const hubs=homeAirportSet(homeSelection);
   if(!hubs.size)return flights;
-  return flights.filter(f=>hubs.has(isRail(f)?f.from_city:f.origin)!==hubs.has(isRail(f)?f.to_city:f.destination));
+  return flights.filter(f=>hubs.has(isSurface(f)?f.from_city:f.origin)!==hubs.has(isSurface(f)?f.to_city:f.destination));
 }
 export function visibleCityGroups(groups,homeSelection,direction='inbound',onlyMatching=false){
   const hubs=homeAirportSet(homeSelection);
@@ -278,12 +284,12 @@ export function groupKey(item,isRoute=false){
 export function groupResults(rows,isRoute=false,sort='price'){
   const groups=new Map();
   for(const item of rows){
-    const key=groupKey(item,isRoute),price=Number(isRoute?item.total:item.price);
+    const key=groupKey(item,isRoute),price=numberOrNull(isRoute?item.total:item.price);
     let g=groups.get(key);
     if(!g){g={key,items:[],representative:item,minPrice:price,maxPrice:price,best:item,dates:new Map(),undated:[]};groups.set(key,g);}
     g.items.push(item);
-    if(price<g.minPrice){g.minPrice=price;g.best=item;}
-    g.maxPrice=Math.max(g.maxPrice,price);
+    if(price!=null&&(g.minPrice==null||price<g.minPrice)){g.minPrice=price;g.best=item;}
+    if(price!=null)g.maxPrice=g.maxPrice==null?price:Math.max(g.maxPrice,price);
     if(validDay(item.date)){
       if(!g.dates.has(item.date))g.dates.set(item.date,[]);
       g.dates.get(item.date).push(item);
@@ -292,10 +298,10 @@ export function groupResults(rows,isRoute=false,sort='price'){
   const arr=[...groups.values()];
   for(const g of arr){
     g.dateKeys=[...g.dates.keys()].sort();
-    for(const entries of g.dates.values())entries.sort((a,b)=>Number(isRoute?a.total:a.price)-Number(isRoute?b.total:b.price)||String(a.id).localeCompare(String(b.id)));
-    g.undated.sort((a,b)=>Number(a.price)-Number(b.price));
+    for(const entries of g.dates.values())entries.sort((a,b)=>(numberOrNull(isRoute?a.total:a.price)??Infinity)-(numberOrNull(isRoute?b.total:b.price)??Infinity)||String(a.id).localeCompare(String(b.id)));
+    g.undated.sort((a,b)=>(numberOrNull(a.price)??Infinity)-(numberOrNull(b.price)??Infinity));
   }
-  if(sort==='price'||sort==='price-desc')arr.sort((a,b)=>(sort==='price'?1:-1)*(a.minPrice-b.minPrice)||a.key.localeCompare(b.key));
+  if(sort==='price'||sort==='price-desc')arr.sort((a,b)=>(a.minPrice==null?b.minPrice==null?0:1:b.minPrice==null?-1:(sort==='price'?1:-1)*(a.minPrice-b.minPrice))||a.key.localeCompare(b.key));
   return arr;
 }
 export function calendarMonth(month){
