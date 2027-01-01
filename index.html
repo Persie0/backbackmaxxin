@@ -100,7 +100,7 @@
             <label class="field city-choice">Stadt auswählen<select id="city-select"><option value="">Stadt auf der Karte wählen …</option></select></label>
           </div>
           <label class="check city-match"><input type="checkbox" id="city-trip-only" checked> Nur Städte, die Teil einer kompletten Reise sind</label>
-          <small id="city-trip-help">Start und Rückkehr in Wien, Bratislava oder Budapest; alle Reisefilter gelten.</small>
+          <small id="city-trip-help">Komplette Reisen ab dem gewählten Start mit allen Etappen und Gesamtpreis; alle Reisefilter gelten.</small>
           <label class="check city-match"><input type="checkbox" id="city-only-matching"> Nur Städte mit passenden Verbindungen anzeigen</label>
           <p id="city-selection" role="status">Wähle einen Punkt auf der Karte.</p>
         </div>
@@ -108,7 +108,7 @@
         <div id="map" aria-label="Interaktive Flugroutenkarte" aria-describedby="map-controls-help" role="region" tabindex="0"></div>
         <div id="map-fallback" class="map-fallback" hidden>Die Karte konnte nicht geladen werden. Alle Flughäfen und Flüge sind unten weiterhin verfügbar.</div>
         <div class="legend" id="route-legend"><span><i class="swatch ryan"></i>Ryanair</span><span><i class="swatch wizz"></i>Wizz Air</span><span><i class="swatch other-airline"></i>Andere Airlines</span><span><i class="swatch rail"></i>Bahn</span><span><i class="swatch ferry"></i>Fähre</span><span><i class="swatch provisional"></i>Offene Zeitangabe</span><span><i class="swatch transfer"></i>Flughafentransfer</span></div>
-        <div class="legend" id="city-legend" hidden><span><i class="city-dot-key available"></i>Passende Verbindungen</span><span><i class="city-dot-key muted"></i>Keine passenden Verbindungen</span><span><i class="city-dot-key selected"></i>Ausgewählt</span></div>
+        <div class="legend" id="city-legend" hidden><span><i class="city-dot-key available"></i><span id="city-legend-label">Passende Reisen</span></span><span><i class="city-dot-key muted"></i>Keine passenden Verbindungen</span><span><i class="city-dot-key selected"></i>Ausgewählt</span></div>
         <div id="detail" class="detail"><p>Wähle eine Route aus, um alle einzelnen Flüge zu sehen.</p></div>
       </section>
     </div>
