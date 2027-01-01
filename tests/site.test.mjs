@@ -1270,3 +1270,19 @@ test('Wizz EUR-market threshold differences remain indicative and Israel researc
  assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
  assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
 });
+
+test('Malta ferries preserve return-only fares and pending tourist increases',()=>{
+ const b=readRaw('audit-batches/2027-01-01-malta-rail-ferry').rail;
+ assert.equal(Object.keys(b.stations).length,14);
+ assert.equal(b.connections.length,24);
+ assert.equal(b.connections.filter(f=>f.price!==null).length,14);
+ assert(b.connections.every(f=>f.mode==='ferry'&&f.date===null));
+ const channel=b.connections.filter(f=>f.operator==='Gozo Channel');
+ assert(channel.every(f=>f.price===null&&!f.route_eligible));
+ assert(!b.connections.some(f=>f.price===5.5));
+ const fast=b.connections.filter(f=>f.operator==='Gozo Highspeed');
+ assert.equal(fast.length,8);assert(fast.every(f=>!f.route_eligible));
+ assert(b.connections.some(f=>f.price===3&&f.from_name==='Sliema The Strand Ferry Terminal'&&f.to_name==='Valletta Marsamxett Ferry Terminal'));
+ assert(b.connections.filter(f=>f.source.includes('cominoferries')).every(f=>!f.route_eligible));
+ assert.equal(b.routes.length,0);
+});
