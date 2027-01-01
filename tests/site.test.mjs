@@ -1217,3 +1217,17 @@ test('Volotea selected nonmember Monday fares remain timed and Wizz closure date
  assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
  assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,2);
 });
+
+test('Turkey published ferry fares distinguish ports and mandatory charges from old rail prices',()=>{
+ const b=readRaw('audit-batches/2027-01-01-turkey-rail-ferry').rail;
+ assert.equal(b.connections.length,191);
+ assert.equal(b.connections.filter(f=>f.price!==null).length,48);
+ const a=b.connections.find(f=>f.from_name==='Ayvalık'&&f.to_name==='Mytilene'&&f.price!==null);
+ assert.equal(a.price,33.64);assert.equal(a.base_fare_eur,30);assert.equal(a.mandatory_port_fee_local,200);assert.equal(a.mandatory_port_fee_currency,'TRY');
+ assert(b.connections.some(f=>f.from_name==='Kuşadası'&&f.to_name==='Vathy, Samos'&&f.price===37&&!f.route_eligible));
+ assert(b.connections.some(f=>f.from_name==='Kuşadası'&&f.to_name==='Pythagoreio, Samos'&&f.price===37&&!f.route_eligible));
+ assert.equal(b.connections.find(f=>f.from_name==='Vathy, Samos'&&f.to_name==='Kuşadası').price,null);
+ assert(b.connections.filter(f=>f.mode==='rail').every(f=>!f.route_eligible&&f.date===null));
+ assert(!b.connections.some(f=>f.from_name==='Fethiye'&&f.to_name==='Rhodes Town'&&f.price!==null));
+ assert.equal(b.routes.length,0);
+});
