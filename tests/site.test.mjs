@@ -902,3 +902,16 @@ test('Sky express selected dates and Canary nonresident market fares stay distin
  assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
  assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
 });
+
+test('Belgium keeps Brussels transit-only and free MDK ferry separate from paid DeWaterbus',()=>{
+ const b=readRaw('audit-batches/2027-01-01-belgium-rail-ferry').rail;
+ assert.equal(b.connections.length,1823);
+ assert.equal(b.connections.filter(f=>f.price!==null).length,31);
+ assert.equal(b.connections.filter(f=>f.free_service&&f.operator==='Agentschap MDK').length,18);
+ assert(b.connections.filter(f=>f.free_service).every(f=>f.day_trip_only&&!f.route_eligible));
+ assert(b.connections.some(f=>f.operator==='DeWaterbus'&&f.price===5&&f.day_trip_only));
+ assert(b.connections.filter(f=>/Brussels/.test(f.from_name+' '+f.to_name)).every(f=>!f.route_eligible));
+ assert(b.connections.some(f=>f.from_name==='Antwerp'&&f.to_name==='Breda'&&f.price===6&&!f.route_eligible));
+ assert(!b.connections.some(f=>f.price===15&&f.operator==='Train+'));
+ assert.equal(b.routes.length,0);
+});
