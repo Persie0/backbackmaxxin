@@ -325,3 +325,21 @@ test('independent Belfast fare indications are dated, grouped and never checked 
  const belfast=cityCatalogue(m.flights,m.airports).find(x=>x.code==='BFS');assert(belfast.airports.includes('BFS')&&belfast.airports.includes('BHD'));
  const b=l.batches.find(x=>x.batch==='2027-01-01-new-airport-pairs-and-belfast');assert.equal(b.successful_pair_months,76);assert.equal(b.advertised_extra_dates,6);
 });
+
+test('first / last trip-leg flight filters allow rail in the middle and support either or both',async()=>{
+ const {isRail}=await import('../model.js');
+ const m=enrich(fsData,rsData,apData,read('fare-checks'),read('rail'));
+ const base={priceStatus:'checked_estimates',perLeg:59.99},rows=filterRoutes(m.routes,base);
+ const first=r=>!isRail(r.legsResolved[0]),last=r=>!isRail(r.legsResolved.at(-1));
+ for(const [mode,accept] of [['first',first],['last',last],['both',r=>first(r)&&last(r)],['either',r=>first(r)||last(r)]]){
+   const f=filterRoutes(m.routes,{...base,flightEndpoints:mode});
+   assert(f.length>0&&f.every(accept));assert.equal(f.length,rows.filter(accept).length);
+ }
+ const mixed=filterRoutes(m.routes,{...base,transport:'mixed',flightEndpoints:'both'});
+ assert(mixed.length&&mixed.every(r=>first(r)&&last(r)&&r.railCount>0));
+ assert.equal(filterRoutes(m.routes,{...base,transport:'rail',flightEndpoints:'either'}).length,0);
+ assert(rows.some(r=>first(r)&&!last(r))&&rows.some(r=>!first(r)&&last(r)));
+ const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ assert(html.includes('id="flight-endpoints"'));
+ for(const mode of ['first','last','both','either'])assert(html.includes('value="'+mode+'"'));
+});

@@ -136,6 +136,11 @@ export function filterRoutes(routes,f={}){
     if(f.exclude?.some(c=>r.cityCodes.includes(cityKey(c))))return false;
     if(!containsTerms(r.search,f.query))return false;
     if(f.start&&r.start!==f.start||f.end&&r.end!==f.end)return false;
+    if(f.flightEndpoints){
+      const first=r.legsResolved?.[0],last=r.legsResolved?.at(-1);
+      const firstFlight=Boolean(first&&!isRail(first)),lastFlight=Boolean(last&&!isRail(last));
+      if(f.flightEndpoints==='first'&&!firstFlight||f.flightEndpoints==='last'&&!lastFlight||f.flightEndpoints==='both'&&!(firstFlight&&lastFlight)||f.flightEndpoints==='either'&&!(firstFlight||lastFlight))return false;
+    }
     if(f.total!=null&&r.total>f.total+1e-8||f.perLeg!=null&&r.maxLeg>f.perLeg+1e-8)return false;
     if(!between(r.duration,f.minDays,f.maxDays)||!between(r.cityCodes.length,f.minCities,f.maxCities))return false;
     if((f.minStay!=null||f.maxStay!=null)&&(!r.nights.length||r.nights.some(n=>!between(n,f.minStay,f.maxStay))))return false;
