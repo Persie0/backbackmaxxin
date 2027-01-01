@@ -22,7 +22,7 @@ test('catalogue resolves every route flight ID and airport location',()=>{
     assert(airportPoint(c.airports,f.destination),f.destination);
     assert(Number.isFinite(f.price)&&f.price>=0&&f.price<60,f.id);
     assert(f.date>='2027-07-01'&&f.date<='2027-08-31',f.id);
-    assert(['ryanair','wizz','vueling','norwegian','volotea','aegean','airbaltic','sas','easyjet','eurowings','transavia','tapairportugal','jet2','lot','pegasus','croatiaairlines','aireuropa','aircorsica','smartwings','airserbia','aerlingus'].includes(airlineKey(f.airline)),f.id);
+    assert(['ryanair','wizz','vueling','norwegian','volotea','aegean','airbaltic','sas','easyjet','eurowings','transavia','tapairportugal','jet2','lot','pegasus','croatiaairlines','aireuropa','aircorsica','smartwings','skyexpress','binter','canaryfly','airserbia','aerlingus'].includes(airlineKey(f.airline)),f.id);
     assert(safeBookingUrl(f).startsWith('https://'),f.id);
   }
   for(const r of allRoutes){
@@ -883,4 +883,22 @@ test('Swiss dated GTFS evidence distinguishes one-way ferries, airport rail and 
  assert(!b.connections.some(f=>f.price===56.47)); // Saver Day Pass is a separate day product.
  assert(b.connections.every(f=>f.origin!==f.destination));
  assert.equal(b.routes.length,0);
+});
+
+test('Sky express selected dates and Canary nonresident market fares stay distinct',()=>{
+ const b=readRaw('audit-batches/2027-01-01-ryanair-batch30-paris-milan-islands');
+ const c=b.fare_checks.checks;
+ assert.deepEqual(c['skyexpress|ATH|SKG|2027-07-08'].slice(0,5),['priced',48.62,'22:35','2027-07-08','23:30']);
+ assert.equal(Object.keys(c).filter(k=>k.startsWith('skyexpress|')&&c[k][0]==='priced').length,18);
+ assert(c['skyexpress|ATH|SKG|2027-07-08'][9].includes('Observed alternatives'));
+ assert.deepEqual(c['volotea|VRN|CAG|2027-07-01'].slice(0,5),['advertised',31,null,null,null]);
+ assert.equal(airlineKey('SKY express'),'skyexpress');
+ assert.equal(airlineKey('Binter Canarias'),'binter');
+ assert.equal(airlineKey('Canaryfly'),'canaryfly');
+ assert(c['binter|GMZ|TFN|2027-07-05'][9].includes('resident'));
+ assert(c['canaryfly|TFN|VDE|2027-07-02'][0]==='advertised');
+ assert.equal(safeBookingUrl({airline:'SKY express',booking_url:'https://flights.skyexpress.gr/en/search'}),'https://flights.skyexpress.gr/en/search');
+ assert.equal(safeBookingUrl({airline:'Binter',booking_url:'https://example.test/'}),'https://www.bintercanarias.com/');
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
+ assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
 });

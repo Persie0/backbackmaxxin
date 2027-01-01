@@ -131,7 +131,7 @@ if args.extra_fares:
 # without time data. Only explicitly observed selected direct flights receive
 # departure and arrival fields. Do not assign a calendar minimum to invented times.
 official_count=official_timed_count=0
-official_hosts={'airbaltic':'airbaltic.com','sas':'flysas.com','volotea':'volotea.com','aegean':'aegeanair.com'}
+official_hosts={'airbaltic':'airbaltic.com','sas':'flysas.com','volotea':'volotea.com','aegean':'aegeanair.com','skyexpress':'skyexpress.gr'}
 def official_url(url,domain):
  try:
   u=urlparse(url)
@@ -157,7 +157,7 @@ if args.official_fares:
   direct_cheap[(o,d)].append(price);official_count+=1
   update(k,['priced',round(price,2),dp,ad,ar,source_index(x['source']),x.get('flight') if kind=='live_selected_availability' else None,x['booking_url'],args.date,x.get('note','Official live fare observation; checkout unconfirmed')],True)
 # Timing-confirmed graph; construct routes around new dates in both directions.
-eligible={};carrier={'ryanair':'Ryanair','wizz':'Wizz Air','norwegian':'Norwegian','vueling':'Vueling','volotea':'Volotea','easyjet':'easyJet','eurowings':'Eurowings','transavia':'Transavia','airbaltic':'airBaltic','sas':'SAS','tapairportugal':'TAP Air Portugal','jet2':'Jet2','lot':'LOT Polish Airlines','aegean':'Aegean Airlines','pegasus':'Pegasus','croatiaairlines':'Croatia Airlines','aireuropa':'Air Europa','smartwings':'Smartwings','aircorsica':'Air Corsica'}
+eligible={};carrier={'ryanair':'Ryanair','wizz':'Wizz Air','norwegian':'Norwegian','vueling':'Vueling','volotea':'Volotea','easyjet':'easyJet','eurowings':'Eurowings','transavia':'Transavia','airbaltic':'airBaltic','sas':'SAS','tapairportugal':'TAP Air Portugal','jet2':'Jet2','lot':'LOT Polish Airlines','aegean':'Aegean Airlines','pegasus':'Pegasus','croatiaairlines':'Croatia Airlines','aireuropa':'Air Europa','smartwings':'Smartwings','aircorsica':'Air Corsica','skyexpress':'SKY express','binter':'Binter','canaryfly':'Canaryfly'}
 for k,row in checks.items():
  a,o,d,t=k.split('|');st,p,dp,ad,ar,src,no,*rest=row
  if st!='priced' or not isinstance(p,(int,float)) or not 0<p<60 or not all((dp,ad,ar)) or ad>'2027-08-31' or o not in meta or d not in meta or o in excluded or d in excluded or not flight_allowed(o,d,t,ad):continue
