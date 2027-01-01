@@ -540,3 +540,15 @@ test('Greece keeps distinct ports, closed rail segments, historical ferry tariff
  assert(report.day_pattern_exceptions.some(x=>x.date==='2027-08-15'));
  assert.equal(report.published_schedule_patterns.length,58);
 });
+
+test('Volotea live selected fares are timed while Spanish marketing fares remain provisional',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-ryanair-batch16-iberia-volotea.json',import.meta.url),'utf8'));
+ const c=b.fare_checks.checks,v=c['volotea|AGP|EAS|2027-07-01'],w=c['wizz|AGP|BIO|2027-07-21'];
+ assert.deepEqual(v.slice(0,5),['priced',30.83,'08:55','2027-07-01','10:35']);
+ assert(v[9].includes('non-member')&&v[9].includes('one adult'));
+ assert.equal(Object.keys(c).filter(k=>k.startsWith('volotea|')&&c[k][0]==='priced').length,34);
+ assert(w[0]==='advertised'&&w[1]===19.99&&w[3]===null);
+ assert(w[9].includes('no residency discount selected'));
+ assert(b.routes.filter(r=>!r.some_times_unconfirmed).length===80);
+ assert(b.routes.filter(r=>r.some_times_unconfirmed).length===40);
+});

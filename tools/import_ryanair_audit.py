@@ -127,7 +127,7 @@ if args.extra_fares:
 # without time data. Only explicitly observed selected direct flights receive
 # departure and arrival fields. Do not assign a calendar minimum to invented times.
 official_count=official_timed_count=0
-official_hosts={'airbaltic':'airbaltic.com','sas':'flysas.com'}
+official_hosts={'airbaltic':'airbaltic.com','sas':'flysas.com','volotea':'volotea.com'}
 def official_url(url,domain):
  try:
   u=urlparse(url)
