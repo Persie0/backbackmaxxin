@@ -622,3 +622,14 @@ test('Athens, Bari and Verona Wizz calendars stay indicative, selected Volotea d
  assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
  assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
 });
+
+test('UK distinct Bangor stops, published Scottish ferry tariff and tentative rail loops',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-uk-rail-ferry.json',import.meta.url),'utf8')).rail;
+ const f=b.connections.find(x=>x.from_name==='Scrabster'&&x.to_name==='Stromness');
+ assert.equal(f.price,31.81);assert.equal(f.local_fare,26.5);assert.equal(f.local_currency,'GBP');
+ assert.equal(f.route_eligible,false);
+ assert(b.stations['rail:BANGORWALES'].lat<54);
+ assert(b.stations['rail:BANGORNORTHERNIRELAND'].lat>54);
+ assert(b.connections.every(f=>['rail','ferry'].includes(f.mode)&&f.date===null));
+ assert(b.routes.length===40&&b.routes.every(r=>r.flight_count>0&&r.rail_count>0&&r.some_times_unconfirmed));
+});
