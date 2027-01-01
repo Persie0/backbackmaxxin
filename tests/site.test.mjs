@@ -1105,3 +1105,17 @@ test('Larnaca Gyumri, Balkan market fares and live SKY express Heraklion remain 
  assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
  assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
 });
+
+test('Serbia rail fares preserve Soko separate, transfer-only international tariffs and ferry closures',()=>{
+ const b=readRaw('audit-batches/2027-01-01-serbia-rail-ferry').rail;
+ assert.equal(b.connections.length,85);
+ assert.equal(b.connections.filter(f=>f.price!==null).length,25);
+ const n=b.connections.find(f=>f.from_name==='Belgrade'&&f.to_name==='Niš');
+ assert.equal(n.price,11.26);assert.equal(n.local_currency,'RSD');assert.equal(n.local_fare,1322);
+ const s=b.connections.filter(f=>f.from_name==='Belgrade'&&f.to_name==='Subotica');
+ assert(s.some(f=>f.price===8.26)&&s.some(f=>f.price===11.33&&f.operator.includes('Soko')));
+ assert(b.connections.some(f=>f.from_name==='Budapest'&&f.to_name==='Belgrade'&&f.price===26&&!f.direct&&!f.route_eligible));
+ assert(!b.connections.some(f=>f.mode==='ferry'));
+ assert(b.connections.every(f=>!f.route_eligible&&f.date===null));
+ assert.equal(b.routes.length,0);
+});
