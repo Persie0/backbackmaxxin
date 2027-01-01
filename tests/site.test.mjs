@@ -1409,3 +1409,10 @@ test('Jersey is a separate airport destination and UK advertised prices remain u
  assert(!b.fare_checks.checks['easyjet|LPL|CDG|2027-07-06']);
  assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,32);
 });
+
+test('Israel passenger transport research is archive-only under the current travel advisory',()=>{
+ const b=readRaw('audit-batches/2027-01-01-israel-rail-ferry').rail;
+ assert.equal(b.connections.length,0);
+ assert.equal(b.routes.length,0);
+ assert.equal(Object.keys(b.stations).length,0);
+});
