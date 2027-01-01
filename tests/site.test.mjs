@@ -393,7 +393,7 @@ test('city trip-only filter requires actual home-to-home itinerary and membershi
  const isolated={...result.trips[0],id:'invalid-home',start:'XXX',cityCodes:['ONLY-ISOLATED']};
  assert(!tripCityConnections([...m.routes,isolated],f).cities.has('ONLY-ISOLATED'));
  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');assert.match(html,/id="city-trip-only" checked/);
- const js=fs.readFileSync(new URL('../site.js',import.meta.url),'utf8');assert.match(js,/if\(tripOnly\)cityGroups=cityGroups.filter\(c=>tripData.cities.has\(c.code\)\)/);assert.match(js,/\$\('city-trip-only'\).checked=true/);
+ const js=fs.readFileSync(new URL('../site.js',import.meta.url),'utf8');assert.match(js,/cityGroups=tripOnly\?tripCityCatalogue/);assert.match(js,/results=tripOnly\?sortRoutes\(tripsForCity/);assert.match(js,/const isRouteView=\(\)=>view==='routes'\|\|isCityTripView\(\)/);assert.match(js,/const rows=isRouteView\(\)\?/);assert.match(js,/\$\('city-trip-only'\).checked=true/);
 });
 
 test('Hungary scenic rail and ferry research preserves HUF tariffs and seasonal uncertainty',()=>{
@@ -932,4 +932,54 @@ test('Romanian national rail service-origin masks preserve evidence without inve
  assert(b.connections.some(f=>f.from_name==='Budapest'&&f.to_name==='Arad'&&f.price===14.3&&!f.direct&&!f.route_eligible));
  assert(!b.connections.some(f=>f.mode==='ferry'));
  assert.equal(b.routes.length,0);
+});
+
+test('city trip mode returns whole itineraries, not detached segments, for every home and direction',async()=>{
+ const {tripCityConnections,tripsForCity,tripCityCatalogue,homeAirportSet}=await import('../model.js');
+ const m=enrich(read('flights'),read('routes'),read('airports'),read('fare-checks'),read('rail'));
+ const f={priceStatus:'checked_estimates',flightEndpoints:'both',perLeg:59.99,fromDate:'2027-07-01',toDate:'2027-08-31'};
+ for(const selection of ['', 'VIE','BTS','BUD','VIE,BTS','VIE,BUD','BTS,BUD','VIE,BTS,BUD']){
+   const homes=homeAirportSet(selection), data=tripCityConnections(m.routes,f,selection);
+   for(const direction of ['inbound','outbound','both','roundtrip']){
+     const groups=tripCityCatalogue(m.flights,m.airports,data,direction);
+     assert(groups.length>0,selection+' '+direction);
+     for(const city of groups){
+       const rows=tripsForCity(data,city.code,direction);
+       assert.equal(rows.length,city.matching,selection+' '+city.code);
+       assert.equal(new Set(rows.map(r=>r.id)).size,rows.length);
+       assert.equal(city.minPrice,Math.min(...rows.map(r=>r.total)));
+       for(const route of rows){
+         assert(!homes.size||homes.has(route.start));
+         assert(route.cityCodes.includes(city.code));
+         assert(route.legsResolved.length>=2);
+         assert(route.date>=f.fromDate&&route.arrival<=f.toDate);
+         assert.equal(route.legsResolved[0].origin,route.start);
+         assert(['VIE','BTS','BUD'].includes(route.end));
+       }
+     }
+   }
+ }
+ const vienna=tripCityConnections(m.routes,f,'VIE');
+ const edi=tripsForCity(vienna,'EDI','inbound');
+ assert(edi.length>0);
+ assert(edi.some(r=>r.legsResolved.some(x=>x.origin!=='VIE'&&x.destination==='EDI')));
+ assert(edi.some(r=>r.legsResolved.some(x=>x.mode==='rail')));
+ assert(edi.every(r=>r.start==='VIE'&&r.legsResolved[0].origin==='VIE'));
+ const impossible=tripCityConnections(m.routes,{...f,total:0},'VIE');
+ assert.equal(tripCityCatalogue(m.flights,m.airports,impossible,'inbound').length,0);
+ assert.equal(tripsForCity(impossible,'EDI','inbound').length,0);
+});
+
+test('direction and leg endpoint filters keep full routes with matching city leg, not unrelated routes',async()=>{
+ const {tripCityConnections,tripsForCity}=await import('../model.js');
+ const m=enrich(read('flights'),read('routes'),read('airports'),read('fare-checks'),read('rail'));
+ const f={priceStatus:'checked_estimates',flightEndpoints:'both',perLeg:59.99,origin:'BGY',destination:'EDI'};
+ const data=tripCityConnections(m.routes,f,'VIE');
+ const incoming=tripsForCity(data,'EDI','inbound');
+ assert(incoming.length>0);
+ assert(incoming.every(r=>r.start==='VIE'&&r.legsResolved.some(x=>x.origin==='BGY'&&x.destination==='EDI')));
+ assert.equal(tripsForCity(data,'EDI','outbound').length,0);
+ assert.equal(tripsForCity(data,'EDI','roundtrip').length,0);
+ const forged={...incoming[0],id:'forged-vie-start',start:'BTS'};
+ assert(!tripCityConnections([forged],{},'BTS').trips.length);
 });

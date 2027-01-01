@@ -286,10 +286,49 @@ export function visibleCityGroups(groups,homeSelection,direction='inbound',onlyM
 // and ends at an allowed hub. A direct flight alone is not a complete trip.
 export function tripCityConnections(routes,filters={},homeSelection=''){
   const hubs=homeAirportSet(homeSelection),allowed=new Set(HOME_AIRPORTS);
-  const trips=filterRoutes(routes,filters).filter(r=>allowed.has(r.start)&&allowed.has(r.end)&&(!hubs.size||hubs.has(r.start))&&!['invalid','unavailable'].includes(r.fareState));
-  const cities=new Set(trips.flatMap(r=>r.cityCodes).filter(c=>!allowed.has(c)));
-  const legs=uniqueBy(trips.flatMap(r=>r.legsResolved),f=>String(f.id)).filter(f=>(!filters.origin||f.origin===filters.origin)&&(!filters.destination||f.destination===filters.destination));
-  return {trips,cities,legs};
+  const trips=[],byCity=new Map(),matchedLegs=[];
+  const fromCity=f=>cityKey(f.from_city||f.origin),toCity=f=>cityKey(f.to_city||f.destination);
+  const matchesLeg=f=>(!filters.origin||f.origin===filters.origin)&&(!filters.destination||f.destination===filters.destination);
+  for(const r of filterRoutes(routes,filters)){
+    const first=r.legsResolved?.[0],last=r.legsResolved?.at(-1);
+    // Verify the actual journey endpoints as well as the declared metadata.
+    // Surface trips use the home city, aircraft use the selected airport.
+    if(!first||!last||r.legsResolved.length<2||!allowed.has(r.start)||!allowed.has(r.end)||hubs.size&&!hubs.has(r.start)||['invalid','unavailable'].includes(r.fareState))continue;
+    if((isSurface(first)?fromCity(first):first.origin)!==r.start||(isSurface(last)?toCity(last):last.destination)!==r.end)continue;
+    const stops=new Set(r.cityCodes.filter(c=>!allowed.has(c)));
+    const matched=r.legsResolved.filter(matchesLeg);
+    if(!matched.length)continue;
+    const incoming=new Set(matched.map(toCity)),outgoing=new Set(matched.map(fromCity));
+    const eligible=[...stops].filter(code=>incoming.has(code)||outgoing.has(code));
+    if(!eligible.length)continue;
+    trips.push(r);matchedLegs.push(...matched);
+    for(const code of eligible){
+      if(!byCity.has(code))byCity.set(code,{inbound:[],outbound:[],both:[],roundtrip:[]});
+      const g=byCity.get(code),arrives=incoming.has(code),departs=outgoing.has(code);
+      if(arrives)g.inbound.push(r);
+      if(departs)g.outbound.push(r);
+      g.both.push(r);
+      if(arrives&&departs)g.roundtrip.push(r);
+    }
+  }
+  return {trips,cities:new Set(byCity.keys()),legs:uniqueBy(matchedLegs,f=>String(f.id)),byCity};
+}
+
+// A matching city leg identifies its complete itinerary. Never discard the
+// journey's prefix/suffix and accidentally advertise a detached segment.
+export function tripsForCity(tripData,code,direction='inbound'){
+  const g=tripData.byCity.get(cityKey(code));
+  return g?.[direction]??[];
+}
+
+// The city dropdown, marker counts, minimum prices and result list use the
+// same exact set of eligible whole journeys for the selected direction.
+export function tripCityCatalogue(flights,airports,tripData,direction='inbound'){
+  return cityCatalogue([...flights,...tripData.legs],airports,tripData.legs,direction).flatMap(city=>{
+    const trips=tripsForCity(tripData,city.code,direction);
+    if(!trips.length)return [];
+    return [{...city,incoming:tripsForCity(tripData,city.code,'inbound').length,outgoing:tripsForCity(tripData,city.code,'outbound').length,matching:trips.length,minPrice:trips.reduce((min,r)=>Math.min(min,r.total),Infinity)}];
+  });
 }
 
 // Group filtered options by the direction of their city pair, or the exact
