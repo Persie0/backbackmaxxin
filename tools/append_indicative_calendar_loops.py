@@ -5,7 +5,7 @@ Never invent arrival dates or flight times, and reserve 3–4 calendar days
 after a leg with unknown arrival to allow 2–3 nights even after midnight.
 A confirmed priced flight must end each trip so return date is not guessed.
 """
-import json,sys,pathlib,datetime,collections,heapq,functools,hashlib,itertools
+import json,sys,pathlib,datetime,collections,heapq,functools,hashlib,itertools,re
 from airport_availability import flight_allowed
 p=pathlib.Path('.')
 def load(f):return json.loads((p/f).read_text())
@@ -13,7 +13,15 @@ def write(f,d):(p/f).write_text(json.dumps(d,ensure_ascii=False,separators=(',',
 def h(s):return hashlib.sha256(s.encode()).hexdigest()[:20]
 def date(s):return datetime.date.fromisoformat(s)
 def day(s,n):return (date(s)+datetime.timedelta(days=n)).isoformat()
-def key(f):return '|'.join([f['airline'].lower().replace(' ','').replace('wizzair','wizz'),f['origin'],f['destination'],f['date']])
+def carrier_key(airline):
+ a=airline.lower()
+ if 'ryanair' in a:return 'ryanair'
+ if 'wizz' in a:return 'wizz'
+ if 'jet2' in a or 'jet 2' in a:return 'jet2'
+ if a=='lot' or a.startswith('lot '):return 'lot'
+ if 'aegean' in a:return 'aegean'
+ return re.sub('[^a-z]','',a)
+def key(f):return '|'.join([carrier_key(f['airline']),f['origin'],f['destination'],f['date']])
 name=sys.argv[1]
 idx=load('data/audit-index.json');
 if not idx['batches'] or idx['batches'][-1]!=name:raise SystemExit('Only append to the most recent, unpublished audit shard.')
@@ -27,7 +35,7 @@ b=load('data/'+name)
 candidates={k for k,x in b['fare_checks']['checks'].items() if (k.startswith('wizz|') and x[0]=='advertised' and len(x)>9 and 'Wizz Air regular one-way calendar' in x[9]) or (k.startswith('eurowings|') and x[0]=='advertised' and len(x)>9 and 'Official Eurowings BASIC dated calendar for one adult' in x[9]) or (k.split('|')[0] in {'sas','airbaltic'} and x[0]=='priced' and not x[3] and not x[4])}
 home={'VIE','BTS','BUD'};start_home={'VIE','BTS','BUD'}
 large={'ROME','MILAN','WARSAW','LONDON','PARIS','BER','BCN','MAD','ATH','NAP','VENICE','VLC','TRN','CPH','KRK','GDN','DUB','MAN','HAM','CGN','PRG','SOF','TIA','SKP','LIS','OPO','SVQ','PMO','BLQ','BRS','GLA','OSLO','RIX','VNO','TLL','BFS','MUC','FRA','LYS','BOD','STR','LIL','MRS','ALC','AGP','WRO','LPL','BHX','KTW','EIN','PSA','LJU','ZAG','GOT','AAR','SZG','GRZ','LNZ','FLR','EDI'}
-carriers={'ryanair':'Ryanair','wizz':'Wizz Air','vueling':'Vueling','norwegian':'Norwegian','volotea':'Volotea','easyjet':'easyJet','eurowings':'Eurowings','transavia':'Transavia','airbaltic':'airBaltic','sas':'SAS','tapairportugal':'TAP Air Portugal','jet2':'Jet2','lot':'LOT Polish Airlines'}
+carriers={'ryanair':'Ryanair','wizz':'Wizz Air','vueling':'Vueling','norwegian':'Norwegian','volotea':'Volotea','easyjet':'easyJet','eurowings':'Eurowings','transavia':'Transavia','airbaltic':'airBaltic','sas':'SAS','tapairportugal':'TAP Air Portugal','jet2':'Jet2','lot':'LOT Polish Airlines','aegean':'Aegean Airlines','pegasus':'Pegasus','croatiaairlines':'Croatia Airlines'}
 eligible={};inc=collections.defaultdict(list);out=collections.defaultdict(list)
 for k,row in checks.items():
  a,o,d,t=k.split('|');st,price,dp,ad,ar,si,no,*rest=row

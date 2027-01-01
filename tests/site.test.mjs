@@ -742,3 +742,17 @@ test('Sweden free road ferries remain local and Wasaline summer tariff has a lim
  assert(b.connections.filter(x=>x.from_name==='Stockholm'||x.to_name==='Stockholm').every(x=>!x.route_eligible));
  assert.equal(b.routes.length,0);
 });
+
+test('Aegean direct live selections and same-day alternatives retain their provenance',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-ryanair-batch24-chisinau-balkans-aegean.json',import.meta.url),'utf8'));
+ const c=b.fare_checks.checks;
+ assert.deepEqual(c['aegean|SKG|ATH|2027-07-02'].slice(0,5),['priced',53.8,'23:25','2027-07-03','00:20']);
+ const a=c['aegean|ATH|CHQ|2027-08-28'];
+ assert.equal(a[6],'A3330');assert(a[9].includes('A3332')&&a[9].includes('A3344')&&a[9].includes('Light'));
+ assert.equal(airlineKey('Croatia Airlines'),'croatiaairlines');
+ assert.equal(c['pegasus|KUT|SAW|2027-07-01'][0],'advertised');
+ assert.equal(c['croatiaairlines|ZAG|DBV|2027-08-02'][0],'advertised');
+ assert.equal(Object.keys(c).filter(k=>k.startsWith('aegean|')&&c[k][0]==='priced').length,26);
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
+ assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
+});
