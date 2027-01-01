@@ -27,10 +27,11 @@ idx=load('data/audit-index.json');
 if not idx['batches'] or idx['batches'][-1]!=name:raise SystemExit('Only append to the most recent, unpublished audit shard.')
 if load('data/coverage-audit.json')['batches'][-1].get('indicative_calendar_routes'):raise SystemExit('Indicative routes already generated for this shard.')
 base=load('data/fare-checks.json');meta=base['airports'];sources=base['sources'];checks=base['checks'];flights=load('data/flights.json')['flights'];routes=load('data/routes.json')['routes']
+checked_dates={k:(v[8] if len(v)>8 and v[8] else base.get('updated')) for k,v in checks.items()}
 for n in idx['batches']:
  q=load('data/'+n);flights+=q.get('flights',[]);routes+=q.get('routes',[]);c=q.get('fare_checks',{});meta.update(c.get('airports',{}));old=len(sources);sources+=c.get('sources',[])
  for k,row in c.get('checks',{}).items():
-  v=row[:];v[5]+=old;checks[k]=v
+  v=row[:];v[5]+=old;checks[k]=v;checked_dates[k]=v[8] if len(v)>8 and v[8] else c.get('updated') or q.get('updated')
 b=load('data/'+name)
 candidates={k for k,x in b['fare_checks']['checks'].items() if (k.startswith('wizz|') and x[0]=='advertised' and len(x)>9 and 'Wizz Air regular one-way calendar' in x[9]) or (k.startswith('eurowings|') and x[0]=='advertised' and len(x)>9 and 'Official Eurowings BASIC dated calendar for one adult' in x[9]) or (k.startswith('pegasus|') and x[0]=='advertised' and len(x)>9 and 'Official indicative date-specific one-adult EUR flexible calendar' in x[9]) or (k.startswith('volotea|') and x[0]=='advertised' and len(x)>9 and 'Official live advertised date-specific individual leg prices' in x[9]) or (k.split('|')[0] in {'sas','airbaltic'} and x[0]=='priced' and not x[3] and not x[4])}
 home={'VIE','BTS','BUD'};start_home={'VIE','BTS','BUD'}
@@ -45,7 +46,7 @@ for k,row in checks.items():
  else:continue
  fc,fn=meta[o];tc,tn=meta[d];source=sources[si]
  booking=rest[0] if rest and rest[0] else f'https://www.ryanair.com/at/de/trip/flights/select?adults=1&teens=0&children=0&infants=0&dateOut={t}&isReturn=false&originIata={o}&destinationIata={d}' if a=='ryanair' else f'https://wizzair.com/en-gb/booking/select-flight/{o}/{d}/{t}/null/1/0/0/null' if a=='wizz' else source
- f=dict(origin=o,destination=d,from_city=fc,to_city=tc,from_name=fn,to_name=tn,airline=carriers[a],date=t,price=price,departure_time=dp,arrival_date=ad if exact else None,arrival_time=ar if exact else None,flight=no if exact else None,source=source,booking_url=booking,status='official dated fare' if exact else 'official calendar dated indication (arrival unconfirmed)',checked='2027-01-01')
+ f=dict(origin=o,destination=d,from_city=fc,to_city=tc,from_name=fn,to_name=tn,airline=carriers[a],date=t,price=price,departure_time=dp,arrival_date=ad if exact else None,arrival_time=ar if exact else None,flight=no if exact else None,source=source,booking_url=booking,status='official dated fare' if exact else 'official calendar dated indication (arrival unconfirmed)',checked=checked_dates[k])
  eligible[k]=f
  inc[(tc,ad if exact else t)].append(k);out[(fc,t)].append(k)
 for m in [inc,out]:
@@ -103,7 +104,7 @@ for total,chain in sorted(best.values())[:40]:
  if chain in existing:continue
  existing.add(chain)
  nights=[(date(j['date'])-date(i['arrival_date'] or i['date'])).days for i,j in zip(fs,fs[1:])]
- r=dict(id=rid,catalog_id='C'+h(rid)[:7],name='',total=total,nights_by_city=nights,start=fs[0]['date'],end=fs[-1]['arrival_date'],cities=[x['to_city'] for x in fs[:-1]],city_names=[x['to_name'] for x in fs[:-1]],airport_changes=[i['destination']+'→'+j['origin'] for i,j in zip(fs,fs[1:]) if i['destination']!=j['origin']],station_transfers=[],overnight_flights=[i['origin']+'→'+i['destination'] for i in fs if i['arrival_date'] and i['arrival_date']!=i['date']],verification='indicative calendar fare; one or two arrivals unconfirmed; 3–4 calendar days reserved at each such stop; checkout and transfers separate',some_times_unconfirmed=True,legs=ids,final_airport=fs[-1]['destination'],start_airport=fs[0]['origin'],flight_count=len(fs),rail_count=0,checked='2027-01-01')
+ r=dict(id=rid,catalog_id='C'+h(rid)[:7],name='',total=total,nights_by_city=nights,start=fs[0]['date'],end=fs[-1]['arrival_date'],cities=[x['to_city'] for x in fs[:-1]],city_names=[x['to_name'] for x in fs[:-1]],airport_changes=[i['destination']+'→'+j['origin'] for i,j in zip(fs,fs[1:]) if i['destination']!=j['origin']],station_transfers=[],overnight_flights=[i['origin']+'→'+i['destination'] for i in fs if i['arrival_date'] and i['arrival_date']!=i['date']],verification='indicative calendar fare; one or two arrivals unconfirmed; 3–4 calendar days reserved at each such stop; checkout and transfers separate',some_times_unconfirmed=True,legs=ids,final_airport=fs[-1]['destination'],start_airport=fs[0]['origin'],flight_count=len(fs),rail_count=0,checked=b['updated'])
  b['routes'].append(r);new.append(r)
 write('data/'+name,b)
 if new:

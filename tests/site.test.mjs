@@ -1475,3 +1475,11 @@ test('Dubrovnik–Nantes selected fare dates preserve direct flight times and ex
  assert(!Object.keys(c).some(k=>k.startsWith('airserbia|')));
  assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
 });
+
+test('Central-region independent fares keep exact calendar dates and not proxy quotes or invented times',()=>{
+ const b=readRaw('audit-batches/2027-01-02-ryanair-batch54-katowice-kutaisi-leeds-lubeck-larnaca');const c=b.fare_checks.checks;
+ assert.equal(Object.values(c).filter(v=>v[0]==='advertised').length,5);
+ assert.deepEqual(c['wizz|FDH|SJJ|2027-08-29'].slice(0,5),['advertised',46.82,null,null,null]);
+ assert(!c['wizz|FMM|SOF|2027-08-26']&&!c['wizz|DEB|LTN|2027-07-21']);
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
+});
