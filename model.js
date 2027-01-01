@@ -275,6 +275,16 @@ export function visibleCityGroups(groups,homeSelection,direction='inbound',onlyM
   });
 }
 
+// A city is a trip stop only when an actual catalogued itinerary starts
+// and ends at an allowed hub. A direct flight alone is not a complete trip.
+export function tripCityConnections(routes,filters={},homeSelection=''){
+  const hubs=homeAirportSet(homeSelection),allowed=new Set(HOME_AIRPORTS);
+  const trips=filterRoutes(routes,filters).filter(r=>allowed.has(r.start)&&allowed.has(r.end)&&(!hubs.size||hubs.has(r.start))&&!['invalid','unavailable'].includes(r.fareState));
+  const cities=new Set(trips.flatMap(r=>r.cityCodes).filter(c=>!allowed.has(c)));
+  const legs=uniqueBy(trips.flatMap(r=>r.legsResolved),f=>String(f.id)).filter(f=>(!filters.origin||f.origin===filters.origin)&&(!filters.destination||f.destination===filters.destination));
+  return {trips,cities,legs};
+}
+
 // Group filtered options by the direction of their city pair, or the exact
 // ordered sightseeing-city sequence and home endpoints. Airport/operator
 // variants stay available in the group instead of losing their dates.

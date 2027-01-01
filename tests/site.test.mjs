@@ -376,3 +376,22 @@ test('map offers expanded layout and focus-aware keyboard/trackpad controls',()=
  assert(js.includes('touchZoom:true')&&js.includes("container.addEventListener('wheel'")&&js.includes("container.addEventListener('keydown'")&&js.includes("container.matches(':focus-within')"));
  assert(css.includes('clamp(420px,64vh,720px)')&&css.includes('.workspace.map-expanded'));
 });
+
+test('city trip-only filter requires actual home-to-home itinerary and membership, honors trip filters, defaults on',async()=>{
+ const {tripCityConnections,cityCatalogue}=await import('../model.js');
+ const m=enrich(read('flights'),read('routes'),read('airports'),read('fare-checks'),read('rail'));
+ const f={priceStatus:'checked_estimates',flightEndpoints:'both',perLeg:59.99,fromDate:'2027-07-01',toDate:'2027-08-31'};
+ const result=tripCityConnections(m.routes,f);
+ assert(result.trips.length>0&&result.cities.size>0&&result.legs.length>0);
+ assert(result.trips.every(r=>['VIE','BTS','BUD'].includes(r.start)&&['VIE','BTS','BUD'].includes(r.end)));
+ assert(result.trips.every(r=>r.legsResolved[0].mode!=='rail'&&r.legsResolved.at(-1).mode!=='rail'));
+ assert(!result.cities.has('VIE')&&!result.cities.has('BUD')&&!result.cities.has('BTS'));
+ assert([...result.cities].every(c=>result.trips.some(r=>r.cityCodes.includes(c))));
+ assert(result.legs.every(l=>result.trips.some(r=>r.legsResolved.some(x=>x.id===l.id))));
+ const vienna=tripCityConnections(m.routes,f,'VIE');assert(vienna.trips.length&&vienna.trips.every(r=>r.start==='VIE'));
+ const impossible=tripCityConnections(m.routes,{...f,total:0});assert.equal(impossible.cities.size,0);
+ const isolated={...result.trips[0],id:'invalid-home',start:'XXX',cityCodes:['ONLY-ISOLATED']};
+ assert(!tripCityConnections([...m.routes,isolated],f).cities.has('ONLY-ISOLATED'));
+ const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');assert.match(html,/id="city-trip-only" checked/);
+ const js=fs.readFileSync(new URL('../site.js',import.meta.url),'utf8');assert.match(js,/if\(tripOnly\)cityGroups=cityGroups.filter\(c=>tripData.cities.has\(c.code\)\)/);assert.match(js,/\$\('city-trip-only'\).checked=true/);
+});

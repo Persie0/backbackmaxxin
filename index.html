@@ -95,10 +95,12 @@
         <div class="map-head"><div><h2 id="map-title">Route auf der Karte</h2><p id="map-description">Flughafenpositionen · Linien schematisch</p></div><div class="map-actions"><button id="fit" type="button" class="outline" aria-controls="map">Einpassen</button><button id="expand-map" type="button" class="outline" aria-controls="map" aria-pressed="false" disabled>Großansicht</button></div></div>
         <div class="city-controls" id="city-controls" hidden>
           <div class="city-fields">
-            <label class="field">Heimatflughafen / -stadt<select id="city-home"><option value="">Alle Flughäfen</option><option value="VIE">Wien (VIE)</option><option value="BTS">Bratislava (BTS)</option><option value="BUD">Budapest (BUD)</option><option value="VIE,BTS">Wien oder Bratislava</option><option value="VIE,BUD">Wien oder Budapest</option><option value="BTS,BUD">Bratislava oder Budapest</option><option value="VIE,BTS,BUD">Alle drei Heimatflughäfen</option></select></label>
+            <label class="field"><span id="city-home-label">Start der Reise</span><select id="city-home"><option value="">Alle Flughäfen</option><option value="VIE">Wien (VIE)</option><option value="BTS">Bratislava (BTS)</option><option value="BUD">Budapest (BUD)</option><option value="VIE,BTS">Wien oder Bratislava</option><option value="VIE,BUD">Wien oder Budapest</option><option value="BTS,BUD">Bratislava oder Budapest</option><option value="VIE,BTS,BUD">Alle drei Heimatflughäfen</option></select></label>
             <label class="field">Flugrichtung<select id="city-direction"><option value="inbound">Verbindungen nach …</option><option value="outbound">Verbindungen ab …</option><option value="both">Beide Richtungen</option><option value="roundtrip">Beide Richtungen vorhanden</option></select></label>
             <label class="field city-choice">Stadt auswählen<select id="city-select"><option value="">Stadt auf der Karte wählen …</option></select></label>
           </div>
+          <label class="check city-match"><input type="checkbox" id="city-trip-only" checked> Nur Städte, die Teil einer kompletten Reise sind</label>
+          <small id="city-trip-help">Start und Rückkehr in Wien, Bratislava oder Budapest; alle Reisefilter gelten.</small>
           <label class="check city-match"><input type="checkbox" id="city-only-matching"> Nur Städte mit passenden Verbindungen anzeigen</label>
           <p id="city-selection" role="status">Wähle einen Punkt auf der Karte.</p>
         </div>
