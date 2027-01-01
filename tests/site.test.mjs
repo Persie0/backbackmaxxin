@@ -22,7 +22,7 @@ test('catalogue resolves every route flight ID and airport location',()=>{
     assert(airportPoint(c.airports,f.destination),f.destination);
     assert(Number.isFinite(f.price)&&f.price>=0&&f.price<60,f.id);
     assert(f.date>='2027-07-01'&&f.date<='2027-08-31',f.id);
-    assert(['ryanair','wizz','vueling','norwegian','volotea'].includes(airlineKey(f.airline)),f.id);
+    assert(['ryanair','wizz','vueling','norwegian','volotea','aegean','airbaltic','sas','easyjet','eurowings','transavia','tapairportugal','jet2','lot','pegasus','croatiaairlines','aireuropa','airserbia','aerlingus'].includes(airlineKey(f.airline)),f.id);
     assert(safeBookingUrl(f).startsWith('https://'),f.id);
   }
   for(const r of allRoutes){
@@ -793,4 +793,20 @@ test('Norway maps Oslo summer works, free local crossings and unpriced coastal c
  const f=b.connections.find(x=>x.operator==='Vy / Flåmsbana');
  assert.equal(f.local_fare,399);assert.equal(f.local_currency,'NOK');assert.equal(f.price,37.67);
  assert.equal(b.routes.length,0);
+});
+
+test('Polish Wizz calendars, Nordic cached fares and Corfu overnight flights retain verification state',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-ryanair-batch26-polish-iberian-nordic.json',import.meta.url),'utf8'));
+ const c=b.fare_checks.checks;
+ assert.deepEqual(c['wizz|BUD|WRO|2027-07-21'].slice(0,5),['advertised',20.02,'17:20',null,null]);
+ assert.equal(c['wizz|KTW|MST|2027-07-01'][1],26.76);
+ assert(!Object.keys(c).some(k=>k.startsWith('wizz|KTW|MST|2027-08')));
+ assert.equal(airlineKey('Air Europa'),'aireuropa');
+ assert.equal(c['aireuropa|AGP|MAD|2027-07-15'][1],33.61);
+ assert(c['aireuropa|AGP|MAD|2027-07-15'][9].includes('AGP–MAD'));
+ assert.deepEqual(c['airbaltic|RIX|TKU|2027-08-11'].slice(0,5),['advertised',53,null,null,null]);
+ assert.deepEqual(c['aegean|CFU|ATH|2027-07-02'].slice(0,5),['priced',43.8,'23:55','2027-07-03','00:55']);
+ assert.equal(Object.keys(c).filter(k=>k.startsWith('aegean|CFU|ATH|')).length,21);
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,33);
+ assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
 });
