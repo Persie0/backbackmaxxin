@@ -22,7 +22,7 @@ test('catalogue resolves every route flight ID and airport location',()=>{
     assert(airportPoint(c.airports,f.destination),f.destination);
     assert(Number.isFinite(f.price)&&f.price>=0&&f.price<60,f.id);
     assert(f.date>='2027-07-01'&&f.date<='2027-08-31',f.id);
-    assert(['ryanair','wizz','vueling','norwegian','volotea','aegean','airbaltic','sas','easyjet','eurowings','transavia','tapairportugal','jet2','lot','pegasus','croatiaairlines','aireuropa','aircorsica','smartwings','skyexpress','binter','canaryfly','ajet','sunexpress','airmontenegro','airserbia','aerlingus'].includes(airlineKey(f.airline)),f.id);
+    assert(['ryanair','wizz','vueling','norwegian','volotea','aegean','airbaltic','sas','easyjet','eurowings','transavia','tapairportugal','jet2','lot','pegasus','croatiaairlines','aireuropa','aircorsica','smartwings','skyexpress','binter','canaryfly','ajet','sunexpress','airmontenegro','aeroitalia','itaairways','airserbia','aerlingus'].includes(airlineKey(f.airline)),f.id);
     assert(safeBookingUrl(f).startsWith('https://'),f.id);
   }
   for(const r of allRoutes){
@@ -1010,4 +1010,20 @@ test('Bulgarian national rail service-origin masks and urban fares exclude uncon
  assert.equal(Object.values(b.stations).find(x=>x.city==='Golenți').country,'RO');
  assert.equal(Object.values(b.stations).find(x=>x.city==='Kapıkule').country,'TR');
  assert.equal(b.routes.length,0);
+});
+
+test('Skopje and Warsaw currency calendars and Italian market prices retain passenger conditions',()=>{
+ const b=readRaw('audit-batches/2027-01-01-ryanair-batch33-corfu-cologne-skopje-warsaw');
+ const c=b.fare_checks.checks;
+ assert.deepEqual(c['wizz|SKP|BTS|2027-07-14'].slice(0,5),['advertised',15.76,'16:10',null,null]);
+ assert(c['wizz|SKP|BTS|2027-07-14'][9].includes('Original MKD 969'));
+ assert.deepEqual(c['wizz|WAW|BTS|2027-07-01'].slice(0,5),['advertised',24.51,'06:30',null,null]);
+ assert(c['wizz|WAW|BTS|2027-07-01'][9].includes('Original PLN 109'));
+ assert.equal(c['itaairways|FCO|GOA|2027-07-10'][0],'advertised');
+ assert(c['aeroitalia|CIY|PSA|2027-07-15'][9].includes('resident'));
+ assert(c['easyjet|CTA|NAP|2027-07-06'][9].includes('two passengers'));
+ assert.equal(airlineKey('Aeroitalia'),'aeroitalia');assert.equal(airlineKey('ITA Airways'),'itaairways');
+ assert.equal(safeBookingUrl({airline:'Aeroitalia',booking_url:'https://example.test/'}),'https://www.aeroitalia.com/');
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
+ assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
 });
