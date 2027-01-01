@@ -1256,3 +1256,17 @@ test('Cyprus ferry remains unpriced for 2027 and does not invent domestic rail',
  assert(b.connections.every(f=>f.notes.includes('2026')));
  assert.equal(b.routes.length,0);
 });
+
+test('Wizz EUR-market threshold differences remain indicative and Israel research is not promoted',()=>{
+ const b=readRaw('audit-batches/2027-01-01-ryanair-batch42-memmingen-madeira');
+ const c=b.fare_checks.checks;
+ assert.deepEqual(c['wizz|PMO|BEG|2027-07-24'].slice(0,5),['advertised',59.99,'09:25',null,null]);
+ assert.equal(c['wizz|FKB|SBZ|2027-07-08'][1],59.99);
+ assert.equal(c['wizz|FDH|SJJ|2027-07-01'][1],59.99);
+ assert.equal(c['wizz|VCE|BOD|2027-07-01'][1],19.99);
+ assert.equal(c['wizz|BUD|MLA|2027-08-29'][1],49.99);
+ assert(!c['wizz|PMO|TLV|2027-07-28']);
+ assert(!Object.keys(c).some(k=>k.startsWith('wizz|')&&k.includes('|TLV|')));
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
+ assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
+});
