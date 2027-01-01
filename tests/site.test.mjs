@@ -1132,3 +1132,18 @@ test('Dortmund calendar and selected Athens flights preserve evidence distinctio
  assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
  assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
 });
+
+test('Bosnia summer Neretva railway preserves weekend restriction and historical fares',()=>{
+ const b=readRaw('audit-batches/2027-01-01-bosnia-rail-ferry').rail;
+ assert.equal(b.connections.length,22);
+ assert.equal(b.connections.filter(f=>f.price!==null).length,5);
+ const current=b.connections.filter(f=>f.route_eligible);
+ assert.equal(current.length,4);
+ assert(current.every(f=>f.price===15||f.price===5.3));
+ assert(current.every(f=>f.published_schedule[0].valid_from==='2027-06-25'&&f.published_schedule[0].valid_to==='2027-09-26'&&f.published_schedule[0].weekdays.join(',')==='5,6,0'));
+ const hist=b.connections.find(f=>f.from_name==='Sarajevo'&&f.to_name==='Mostar');
+ assert.equal(hist.price,8.64);assert.equal(hist.local_fare,16.9);assert.equal(hist.local_currency,'BAM');assert(!hist.route_eligible);
+ assert(b.connections.filter(f=>f.from_name==='Metković'||f.to_name==='Metković').every(f=>f.price===null&&!f.route_eligible));
+ assert(!b.connections.some(f=>f.mode==='ferry'));
+ assert.equal(b.routes.length,0);
+});
