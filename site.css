@@ -9,3 +9,21 @@
 #filter-toggle{display:none}.filter-head{flex-wrap:wrap}@media(max-width:700px){#filter-toggle{display:inline-flex;font-size:.73rem;padding:5px 8px}.filter-head{justify-content:space-between}.visual{scroll-margin:10px}}
 
 .ground-label{font-size:.68rem;color:#785021;font-weight:650}.airport.ground{border-color:#d6b78c;background:#fbf1e4}.swatch.transfer{border-top:3px dotted #566975}
+
+/* Destination-first city map; no route lines or numbered flight markers. */
+.city-controls{padding:0 16px 12px;border-bottom:1px solid var(--line);background:var(--paper)}
+.city-fields{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px}
+.city-fields .field{margin-top:0}
+.city-controls p{margin-top:9px;color:var(--muted);font-size:.8rem;font-weight:650;line-height:1.45}
+.city-marker{display:grid!important;place-items:center;cursor:pointer;background:transparent;border:0}
+.city-marker span,.city-dot-key{display:block;width:12px;height:12px;border:2px solid white;border-radius:50%;background:#11677a;box-shadow:0 1px 3px #172e3b66}
+.city-marker.muted span,.city-dot-key.muted{background:#84949b}
+.city-marker.selected span,.city-dot-key.selected{width:18px;height:18px;background:#a45c17;border:3px solid white;box-shadow:0 0 0 1px #754619}
+.city-marker:hover span,.city-marker:focus-visible span{box-shadow:0 0 0 3px #4693a6}
+.city-marker:focus-visible{outline:2px solid #104a60;outline-offset:0;border-radius:50%}
+.city-dot-key{width:10px;height:10px;box-shadow:none;border:0}
+.city-dot-key.selected{width:12px;height:12px;border:0;box-shadow:none}
+.cities-view .visual #map{height:clamp(340px,48vh,540px)}
+.cities-view .detail{max-height:300px}
+@media(min-width:1061px){.workspace.cities-view{grid-template-columns:minmax(205px,240px) minmax(390px,1.35fr) minmax(315px,1fr)}.cities-view .visual{grid-column:2;grid-row:1}.cities-view .results{grid-column:3;grid-row:1}.cities-view .filters{grid-column:1;grid-row:1}}
+@media(max-width:700px){.cities-view .visual{order:1}.cities-view .results{order:2}.cities-view .filters{order:3}.cities-view .visual #map{height:min(52vh,420px);min-height:320px}.city-fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cities-view .detail{max-height:none}.city-controls{padding:0 12px 12px}.city-fields select{padding:8px 6px;font-size:.81rem}}

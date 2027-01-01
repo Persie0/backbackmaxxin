@@ -146,3 +146,25 @@ test('published current fare snapshot and fully checked route graph are consiste
   for(const r of routes){assert(r.legsResolved.every(f=>f.fareState==='checked'&&f.price<60));assert(Math.abs(r.total-r.legsResolved.reduce((sum,f)=>sum+f.price,0))<0.015);assert(r.nights.every(n=>n>=2&&n<=4));}
   assert.equal(new Set(routes.map(r=>r.legsResolved.map(f=>[airlineKey(f.airline),f.origin,f.destination,f.date].join('|')).join('~'))).size,routes.length);
 });
+
+test('city map groups metro airports and filters inbound, outbound and both',async()=>{
+  const {cityCatalogue,flightsForCity}=await import('../model.js');
+  const current=enrich(fsData,rsData,apData,read('fare-checks'));
+  const eligible=filterFlights(current.flights,{priceStatus:'checked',perLeg:59.99});
+  const all=cityCatalogue(current.flights,apData.airports,eligible);
+  const expected=new Set(current.flights.flatMap(f=>[f.from_city||f.origin,f.to_city||f.destination]));
+  assert.equal(all.length,expected.size);
+  assert.equal(new Set(all.map(c=>c.code)).size,all.length);
+  assert(all.every(c=>c.point&&c.airports.includes(c.airport)));
+  const rome=all.find(c=>c.code==='ROME');assert(rome.airports.includes('FCO')&&rome.airports.includes('CIA'));
+  const inbound=flightsForCity(eligible,'ROME','inbound'),outbound=flightsForCity(eligible,'ROME','outbound'),both=flightsForCity(eligible,'ROME','both');
+  assert(inbound.length&&outbound.length);
+  assert.equal(rome.matching,inbound.length);assert.equal(rome.incoming,inbound.length);assert.equal(rome.outgoing,outbound.length);
+  assert.equal(rome.minPrice,Math.min(...inbound.map(f=>f.price)));
+  assert.equal(both.length,inbound.length+outbound.length);
+  assert(inbound.every(f=>f.to_city==='ROME'&&['FCO','CIA'].includes(f.destination)));
+  assert(outbound.every(f=>f.from_city==='ROME'));
+  assert.equal(flightsForCity(eligible,'','inbound').length,0);
+  const empty=cityCatalogue(current.flights,apData.airports,[],'outbound');assert.equal(empty.length,all.length);assert(empty.every(c=>c.matching===0&&c.minPrice===null));
+  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');for(const id of ['tab-cities','city-select','city-direction','city-legend','city-selection'])assert(html.includes('id="'+id+'"'));
+});

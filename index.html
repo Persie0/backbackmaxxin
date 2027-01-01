@@ -32,6 +32,7 @@
     <nav class="tabs" aria-label="Ansicht wechseln">
       <button id="tab-routes" type="button" aria-pressed="true">Reiserouten</button>
       <button id="tab-flights" type="button" aria-pressed="false">Einzelflüge &amp; Flugnetz</button>
+      <button id="tab-cities" type="button" aria-pressed="false">Städtekarte</button>
       <span class="updated" id="updated">Daten werden geladen …</span>
     </nav>
     <div class="workspace">
@@ -89,9 +90,17 @@
       </section>
       <section class="visual" aria-labelledby="map-title">
         <div class="map-head"><div><h2 id="map-title">Route auf der Karte</h2><p id="map-description">Flughafenpositionen · Linien schematisch</p></div><button id="fit" type="button" class="outline">Einpassen</button></div>
+        <div class="city-controls" id="city-controls" hidden>
+          <div class="city-fields">
+            <label class="field">Stadt auswählen<select id="city-select"><option value="">Stadt auf der Karte wählen …</option></select></label>
+            <label class="field">Flugrichtung<select id="city-direction"><option value="inbound">Flüge nach …</option><option value="outbound">Flüge ab …</option><option value="both">Beide Richtungen</option></select></label>
+          </div>
+          <p id="city-selection" role="status">Wähle einen Punkt auf der Karte.</p>
+        </div>
         <div id="map" aria-label="Interaktive Flugroutenkarte" role="region"></div>
         <div id="map-fallback" class="map-fallback" hidden>Die Karte konnte nicht geladen werden. Alle Flughäfen und Flüge sind unten weiterhin verfügbar.</div>
-        <div class="legend"><span><i class="swatch ryan"></i>Ryanair</span><span><i class="swatch wizz"></i>Wizz Air</span><span><i class="swatch provisional"></i>Offene Zeitangabe</span><span><i class="swatch transfer"></i>Flughafentransfer</span></div>
+        <div class="legend" id="route-legend"><span><i class="swatch ryan"></i>Ryanair</span><span><i class="swatch wizz"></i>Wizz Air</span><span><i class="swatch provisional"></i>Offene Zeitangabe</span><span><i class="swatch transfer"></i>Flughafentransfer</span></div>
+        <div class="legend" id="city-legend" hidden><span><i class="city-dot-key available"></i>Passende Flüge</span><span><i class="city-dot-key muted"></i>Keine passenden Flüge</span><span><i class="city-dot-key selected"></i>Ausgewählt</span></div>
         <div id="detail" class="detail"><p>Wähle eine Route aus, um alle einzelnen Flüge zu sehen.</p></div>
       </section>
     </div>

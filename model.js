@@ -145,3 +145,47 @@ export function graphEdges(flights){
   }
   return [...map.values()];
 }
+
+// A city may use several airports. Put one dot at a real representative
+// airport (the one with most observed flights), not an invented city centre.
+export function cityCatalogue(flights,airports,filtered=flights,direction='inbound'){
+  const groups=new Map();
+  function get(f,side){
+    const from=side==='from',airport=from?f.origin:f.destination;
+    const code=cityKey(f[side+'_city']||airport);
+    if(!code||!airportPoint(airports,airport))return null;
+    if(!groups.has(code))groups.set(code,{code,name:displayCity(code,f[side+'_name']||airport),frequency:new Map(),incoming:0,outgoing:0,matching:0,minPrice:null});
+    return {group:groups.get(code),airport};
+  }
+  for(const f of uniqueBy(flights,fareKey)){
+    for(const side of ['from','to']){
+      const item=get(f,side);if(!item)continue;
+      item.group.frequency.set(item.airport,(item.group.frequency.get(item.airport)||0)+1);
+    }
+  }
+  for(const f of filtered){
+    const from=cityKey(f.from_city||f.origin),to=cityKey(f.to_city||f.destination);
+    if(groups.has(from))groups.get(from).outgoing++;
+    if(groups.has(to))groups.get(to).incoming++;
+    const relevant=new Set(direction==='inbound'?[to]:direction==='outbound'?[from]:[from,to]);
+    for(const code of relevant){
+      const g=groups.get(code);if(!g)continue;
+      g.matching++;
+      const price=numberOrNull(f.price);
+      if(price!=null&&(g.minPrice==null||price<g.minPrice))g.minPrice=price;
+    }
+  }
+  return [...groups.values()].map(g=>{
+    const codes=[...g.frequency].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([code])=>code);
+    return {code:g.code,name:g.name,airports:codes,airport:codes[0],point:airportPoint(airports,codes[0]),incoming:g.incoming,outgoing:g.outgoing,matching:g.matching,minPrice:g.minPrice};
+  }).sort((a,b)=>a.name.localeCompare(b.name,'de')||a.code.localeCompare(b.code));
+}
+
+export function flightsForCity(flights,code,direction='inbound'){
+  if(!code)return [];
+  const city=cityKey(code);
+  return flights.filter(f=>{
+    const from=cityKey(f.from_city||f.origin)===city,to=cityKey(f.to_city||f.destination)===city;
+    return direction==='outbound'?from:direction==='both'?from||to:to;
+  });
+}

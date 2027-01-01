@@ -12,6 +12,10 @@ A dated flight-graph catalogue for low-cost sightseeing trips in July and August
 - New routes each flight strictly below €60; prior cheap historic observations retained. Site defaults to currently checked prices; use the individual-flight budget filter for €30 or €40.
 - [Comprehensive refresh](reports/2027-01-01-comprehensive-refresh.md) · [Current fare CSV](reports/2027-01-01-current-fares.csv) · [New route CSV](reports/2027-01-01-new-routes.csv) · [Earlier Jan 1 refresh](reports/2027-01-01-refresh.md)
 
+## City-dot explorer
+
+The **Städtekarte** tab shows one clickable dot for every catalogued metro city at its representative airport. Select a dot (or the keyboard-accessible city dropdown) to list inbound, outbound or both directions with the same date, price, airline and price-verification filters. Grey markers remain visible when no flights match; multiple airports of one city are grouped. Route and flight-network maps still work independently.
+
 ## Constraints
 
 Depart from Vienna (VIE) or Bratislava (BTS); final flight may also arrive in Budapest (BUD), with separately arranged ground transport home. Flights are nonstop, one adult, entire trip in July/August 2027. Stay 2–3 nights per distinct sightseeing city, up to 4 in larger cities. Exclude Amsterdam, Brussels/Charleroi, Stockholm. Prioritize routes under €30/leg; new route cap strictly below €60. Costs are fare snapshots, not bookings; optional bags, ground transport, food and hotels are not included. Time and price must be reconfirmed before buying.
