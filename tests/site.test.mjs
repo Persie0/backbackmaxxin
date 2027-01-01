@@ -998,3 +998,16 @@ test('Tirana ALL and Turkey advertised calendar candidates preserve FX and direc
  assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
  assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
 });
+
+test('Bulgarian national rail service-origin masks and urban fares exclude unconfirmed ferries',()=>{
+ const b=readRaw('audit-batches/2027-01-01-bulgaria-rail-ferry').rail;
+ assert.equal(b.connections.length,2562);
+ assert.equal(b.connections.filter(f=>f.price!==null).length,17);
+ assert(b.connections.filter(f=>f.price!==null).every(f=>f.price===0.82&&f.day_trip_only&&!f.route_eligible));
+ assert(b.connections.some(f=>f.from_name==='Sofia'&&f.to_name==='Bankya'&&f.price===0.82));
+ assert(b.connections.every(f=>f.mode==='rail'&&f.date===null&&!f.route_eligible&&f.departure_time===null));
+ assert(b.connections.every(f=>BigInt('0x'+f.service_start_days_mask_hex).toString(2).replaceAll('0','').length===f.service_start_date_count));
+ assert.equal(Object.values(b.stations).find(x=>x.city==='Golenți').country,'RO');
+ assert.equal(Object.values(b.stations).find(x=>x.city==='Kapıkule').country,'TR');
+ assert.equal(b.routes.length,0);
+});
