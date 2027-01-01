@@ -1027,3 +1027,15 @@ test('Skopje and Warsaw currency calendars and Italian market prices retain pass
  assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
  assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
 });
+
+test('Luxembourg free domestic rail is not a confirmed later summer timetable',()=>{
+ const b=readRaw('audit-batches/2027-01-01-luxembourg-rail-ferry').rail;
+ assert.equal(b.connections.length,1363);
+ assert.equal(b.connections.filter(f=>f.free_service&&f.price===0&&f.mode==='rail').length,1085);
+ assert.equal(b.connections.filter(f=>f.price!==null).length,1089);
+ assert.equal(b.connections.filter(f=>f.service_start_days_mask_hex).length,1359);
+ assert(b.connections.filter(f=>f.service_start_days_mask_hex).every(f=>BigInt('0x'+f.service_start_days_mask_hex)<=3n&&f.date===null&&!f.route_eligible));
+ assert(b.connections.some(f=>f.from_name==='Wasserbillig Ferry'&&f.to_name==='Oberbillig Ferry'&&f.price===1&&f.day_trip_only));
+ assert(b.connections.some(f=>f.from_name==='Oberbillig Ferry'&&f.to_name==='Wasserbillig Ferry'&&f.price===1));
+ assert.equal(b.routes.length,0);
+});
