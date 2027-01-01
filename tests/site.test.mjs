@@ -1174,3 +1174,17 @@ test('Kosovo maps every published Pejë corridor stop without inferring intermed
  assert(b.connections.every(f=>!f.route_eligible&&f.date===null&&f.departure_time===null));
  assert.equal(b.routes.length,0);
 });
+
+test('Basel market code and Turkish advertised fare evidence stay explicit',()=>{
+ const b=readRaw('audit-batches/2027-01-01-ryanair-batch39-turkey-basel-memmingen');
+ const c=b.fare_checks.checks;
+ assert.deepEqual(c['ajet|SAW|ADB|2027-07-27'].slice(0,5),['advertised',25.21,null,null,null]);
+ assert.equal(c['ajet|SAW|ADB|2027-08-24'][1],26.41);
+ assert(!c['pegasus|IST|ADB|2027-08-18']);
+ assert.equal(c['wizz|TGM|FMM|2027-07-01'][1],17.99);
+ assert(c['wizz|TGM|BSL|2027-07-12'][9].includes('Original CHF 18.99'));
+ assert.equal(c['wizz|BUD|ESB|2027-07-21'][1],59.99);
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,0);
+ assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,19);
+ assert.deepEqual(Object.keys(b.airports).sort(),['ASR','DLM','NAV','TZX']);
+});
