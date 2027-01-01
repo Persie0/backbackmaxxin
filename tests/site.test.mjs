@@ -1301,3 +1301,15 @@ test('Moldova preserves separate trains, fare rules and overnight advisory-only 
  assert(b.connections.every(f=>!f.from_name.includes('Kiev')&&!f.to_name.includes('Kiev')));
  assert.equal(b.routes.length,0);
 });
+
+test('Marseille–Athens selected fares remain distinct from Nordic advertised bag-limited prices',()=>{
+ const b=readRaw('audit-batches/2027-01-01-ryanair-batch44-turkey-comiso-cuneo');
+ const c=b.fare_checks.checks;
+ assert.deepEqual(c['volotea|MRS|ATH|2027-08-18'].slice(0,5),['priced',37,'16:20','2027-08-18','20:00']);
+ assert.equal(Object.keys(c).filter(k=>k.startsWith('volotea|MRS|ATH|2027-07')).length,0);
+ assert.equal(Object.keys(c).filter(k=>k.startsWith('volotea|')&&(k.includes('|MRS|ATH|')||k.includes('|ATH|MRS|'))).length,21);
+ assert.deepEqual(c['norwegian|BSL|CPH|2027-07-07'].slice(0,5),['advertised',16.81,null,null,null]);
+ assert.deepEqual(c['airbaltic|RIX|PLQ|2027-07-12'].slice(0,5),['advertised',46,null,null,null]);
+ assert(c['airbaltic|RIX|PLQ|2027-07-12'][9].includes('40×30×15'));
+ assert(!Object.keys(c).some(k=>k.includes('|NTE|PRG|')||k.includes('|PRG|NTE|')));
+});
