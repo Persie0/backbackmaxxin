@@ -756,3 +756,16 @@ test('Aegean direct live selections and same-day alternatives retain their prove
  assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
  assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
 });
+
+test('Finland keeps local free ferry, off-season restrictions and published Viking schedule separate',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-finland-rail-ferry.json',import.meta.url),'utf8')).rail;
+ assert(b.connections.filter(x=>x.price===0).length>=142);
+ assert(b.connections.filter(x=>x.price===0).every(x=>x.day_trip_only&&!x.route_eligible));
+ assert(!b.connections.some(x=>x.operator==='Finferries Nagu Northern commuter'&&x.price===0&&[x.from_name,x.to_name].some(n=>n.includes('Seili'))));
+ const v=b.connections.find(x=>x.operator==='Viking Line'&&x.from_city==='HEL'&&x.to_city==='TLL');
+ assert.equal(v.price,14);assert.equal(v.date,null);
+ assert(v.published_schedule.some(s=>s.valid_to==='2027-08-08'));
+ assert(v.published_schedule.some(s=>s.valid_from==='2027-08-09'));
+ assert.equal(b.routes.length,0);
+ assert(b.connections.every(f=>['rail','ferry'].includes(f.mode)));
+});
