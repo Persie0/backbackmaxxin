@@ -1051,3 +1051,14 @@ test('Warsaw and Kraków converted calendars and Eurowings indexed fares stay ad
  assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
  assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
 });
+
+test('Albania contains ferry tariffs but no invented operational passenger railway',()=>{
+ const b=readRaw('audit-batches/2027-01-01-albania-rail-ferry').rail;
+ assert.equal(b.connections.length,4);
+ assert(b.connections.every(f=>f.mode==='ferry'&&f.date===null&&!f.route_eligible));
+ assert(b.connections.some(f=>f.from_name==='Corfu'&&f.to_name==='Sarandë'&&f.price===19));
+ assert(b.connections.some(f=>f.from_name==='Sarandë'&&f.to_name==='Corfu'&&f.price===19));
+ const k=b.connections.find(f=>f.from_name==='Koman ferry terminal'&&f.to_name==='Fierzë ferry terminal');
+ assert.equal(k.price,10);assert.equal(k.example_departure_local,'09:00');assert.equal(k.departure_time,null);assert(k.day_trip_only);
+ assert.equal(b.routes.length,0);
+});
