@@ -706,3 +706,14 @@ test('Sofia calendar, Baltic cached fares and Lyon overnight arrivals preserve e
  assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
  assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
 });
+
+test('Denmark maps regional station coordinates and seasonal ferry rates without mixed-ticket pseudo legs',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-denmark-rail-ferry.json',import.meta.url),'utf8')).rail;
+ const f=b.connections.find(x=>x.from_name==='Svendborg'&&x.to_name==='Ærøskøbing');
+ assert.equal(f.price,9.79);assert.equal(f.local_currency,'DKK');assert.equal(f.local_fare,73);
+ assert(f.notes.includes('07:00')&&f.date===null);
+ assert(b.connections.some(x=>x.mode==='ferry'&&x.free_service&&x.day_trip_only));
+ assert(b.connections.every(f=>['rail','ferry'].includes(f.mode)));
+ assert(b.connections.filter(f=>f.operator==='Aarhus Letbane / Midttrafik').every(f=>f.day_trip_only&&!f.route_eligible));
+ assert.equal(b.routes.filter(r=>r.flight_count>0&&r.rail_count>0&&r.some_times_unconfirmed).length,40);
+});
