@@ -1119,3 +1119,16 @@ test('Serbia rail fares preserve Soko separate, transfer-only international tari
  assert(b.connections.every(f=>!f.route_eligible&&f.date===null));
  assert.equal(b.routes.length,0);
 });
+
+test('Dortmund calendar and selected Athens flights preserve evidence distinction',()=>{
+ const b=readRaw('audit-batches/2027-01-01-ryanair-batch37-edinburgh-catania-valencia');
+ const c=b.fare_checks.checks;
+ assert.deepEqual(c['wizz|DTM|BNX|2027-08-11'].slice(0,5),['advertised',49.99,'08:50',null,null]);
+ assert.deepEqual(c['aegean|TIA|ATH|2027-08-26'].slice(0,5),['priced',49,'19:25','2027-08-26','21:35']);
+ assert.deepEqual(c['skyexpress|ATH|VIE|2027-07-01'].slice(0,5),['priced',39.44,'11:40','2027-07-01','13:00']);
+ assert.equal(Object.keys(c).filter(k=>k.startsWith('aegean|TIA|ATH|')&&c[k][0]==='priced').length,30);
+ assert.equal(Object.keys(c).filter(k=>k.startsWith('skyexpress|ATH|VIE|')&&c[k][0]==='priced').length,9);
+ assert(!Object.keys(c).some(k=>k.startsWith('aegean|SOF|ATH|')));
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
+ assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
+});
