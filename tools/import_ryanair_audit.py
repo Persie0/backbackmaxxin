@@ -4,6 +4,7 @@ Supports origin windows and pair-month calendar responses from scan_ryanair_audi
 Preserves history, records partial/blocked tasks, updates coverage queue; no purchases.
 """
 import argparse, csv, datetime, functools, hashlib, heapq, itertools, json, pathlib, re
+from urllib.parse import urlparse
 from collections import defaultdict, Counter
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--input',action='append',type=pathlib.Path,required=True)
@@ -12,6 +13,7 @@ p.add_argument('--slug',required=True)
 p.add_argument('--date',required=True)
 p.add_argument('--source-checks',type=pathlib.Path)
 p.add_argument('--extra-fares',type=pathlib.Path,help='Optional independently dated and source-linked fare indications; never label a cached price as current checkout')
+p.add_argument('--official-fares',type=pathlib.Path,help='Live airline booking-calendar/selected-availability evidence, distinct from cached ads; direct one adult EUR only')
 p.add_argument('--route-cap',type=int,default=80)
 args=p.parse_args()
 if not re.fullmatch(r'[a-zA-Z0-9_-]+',args.slug):p.error('invalid slug')
@@ -121,8 +123,37 @@ if args.extra_fares:
   if old and old[0]=='advertised' and old[1]<=price and not x.get('fresh_official_calendar'):continue
   row=['advertised',round(price,2),x.get('departure_time') if re.fullmatch(r'[0-2][0-9]:[0-5][0-9]',str(x.get('departure_time',''))) else None,None,None,source_index(x['source']),None,x['booking_url'],args.date,x['note']]
   checks[k]=row;deltas[k]=row;extra_added+=1
+# Live airline booking-calendar prices can be current dated observations even
+# without time data. Only explicitly observed selected direct flights receive
+# departure and arrival fields. Do not assign a calendar minimum to invented times.
+official_count=official_timed_count=0
+official_hosts={'airbaltic':'airbaltic.com'}
+def official_url(url,domain):
+ try:
+  u=urlparse(url)
+  return u.scheme=='https' and not u.username and not u.password and (u.hostname==domain or u.hostname.endswith('.'+domain))
+ except (ValueError,AttributeError):return False
+def valid_time(value):return isinstance(value,str) and bool(re.fullmatch(r'(?:[01][0-9]|2[0-3]):[0-5][0-9]',value))
+if args.official_fares:
+ for x in json.loads(args.official_fares.read_text()):
+  a=ak(x['airline']);domain=official_hosts.get(a);o,d,t=x['origin'],x['destination'],x['date'];price=x['price_eur'];kind=x['observation']
+  if not domain or not official_url(x.get('source',''),domain) or not official_url(x.get('booking_url',''),domain) or x.get('currency')!='EUR' or x.get('direct') is not True:continue
+  if kind not in ('live_booking_calendar','live_selected_availability') or not isinstance(price,(int,float)) or not 0<price<60 or not '2027-07-01'<=t<='2027-08-31' or o in excluded or d in excluded or not (ap(o) and ap(d)):continue
+  try:travel=date(t)
+  except (TypeError,ValueError):continue
+  dp=ad=ar=None
+  if kind=='live_selected_availability':
+   dp,ad,ar=x.get('departure_time'),x.get('arrival_date'),x.get('arrival_time')
+   try:arrival=date(ad)
+   except (TypeError,ValueError):continue
+   if not valid_time(dp) or not valid_time(ar) or not 0<=(arrival-travel).days<=1:continue
+   official_timed_count+=1
+  k='|'.join([a,o,d,t]);old=checks.get(k)
+  if kind=='live_booking_calendar' and old and old[0]=='priced' and old[1]==price and all(old[2:5]):continue
+  direct_cheap[(o,d)].append(price);official_count+=1
+  update(k,['priced',round(price,2),dp,ad,ar,source_index(x['source']),x.get('flight') if kind=='live_selected_availability' else None,x['booking_url'],args.date,x.get('note','Official live fare observation; checkout unconfirmed')],True)
 # Timing-confirmed graph; construct routes around new dates in both directions.
-eligible={};carrier={'ryanair':'Ryanair','wizz':'Wizz Air','norwegian':'Norwegian','vueling':'Vueling','volotea':'Volotea','easyjet':'easyJet','eurowings':'Eurowings','transavia':'Transavia'}
+eligible={};carrier={'ryanair':'Ryanair','wizz':'Wizz Air','norwegian':'Norwegian','vueling':'Vueling','volotea':'Volotea','easyjet':'easyJet','eurowings':'Eurowings','transavia':'Transavia','airbaltic':'airBaltic'}
 for k,row in checks.items():
  a,o,d,t=k.split('|');st,p,dp,ad,ar,src,no,*rest=row
  if st!='priced' or not isinstance(p,(int,float)) or not 0<p<60 or not all((dp,ad,ar)) or ad>'2027-08-31' or o not in meta or d not in meta or o in excluded or d in excluded:continue
@@ -234,7 +265,7 @@ for x in ledger['coverage']:
   for a,b in [(o,d),(d,o)]:
    if (a,b,m) not in done_pairs:pairs_todo.add((a,b,m))
 queue=ledger['queue'];queue['ryanair_origin_inventory']=todo;queue['ryanair_pair_month']=[dict(origin=o,destination=d,month=m,status='pending') for o,d,m in sorted(pairs_todo)];queue['other_carriers_and_comparators']['per_airport']=sorted(all_codes)
-stats=dict(checked=args.date,batch=args.slug,airport_scope=sorted({x['origin'] for x in records.values()}),successful_origin_windows=done_window,successful_pair_months=done_pair,partial_windows=partial,blocked=blocked,cheap_window_or_calendar_dates=len(freshcheap),new_cheap_dates=len(newcheap),changed_rows=len(deltas),advertised_extra_dates=extra_added,cheap_directed_pairs=len(direct_cheap),above_cap_observations=above,no_fare_dates=no_fare,new_airports=sorted(new_aps),new_routes=len(newr),origin_inventory_pending=sum(len(x['missing_window_starts']) for x in todo),pair_month_pending=len(pairs_todo),airport_queue=len(all_codes))
+stats=dict(checked=args.date,batch=args.slug,airport_scope=sorted({x['origin'] for x in records.values()}),successful_origin_windows=done_window,successful_pair_months=done_pair,partial_windows=partial,blocked=blocked,cheap_window_or_calendar_dates=len(freshcheap),new_cheap_dates=len(newcheap),changed_rows=len(deltas),advertised_extra_dates=extra_added,official_live_dates=official_count,official_timed_dates=official_timed_count,cheap_directed_pairs=len(direct_cheap),above_cap_observations=above,no_fare_dates=no_fare,new_airports=sorted(new_aps),new_routes=len(newr),origin_inventory_pending=sum(len(x['missing_window_starts']) for x in todo),pair_month_pending=len(pairs_todo),airport_queue=len(all_codes))
 ledger.setdefault('batches',[]).append(stats);ledger['updated']=args.date
 write('data/coverage-audit.json',ledger)
 st=summary['stats'];st['flight_observations']+=len(newf);st['flight_records_including_route_specific_observations']=len(flights)+len(newf);st['routes']=len(routes)+len(newr);st['city_sequences']=len({tuple(r['cities']) for r in routes+newr});st['timed_routes']=sum(not r['some_times_unconfirmed'] for r in routes+newr);st['bud_routes']=sum(r['final_airport']=='BUD' for r in routes+newr);st['airport_count']=len(aps);st['statuses']=dict(Counter(f['status'] for f in flights+newf));st['verification']=dict(Counter(r['verification'] for r in routes+newr));summary['latest_coverage_batch']=stats;summary['updated']=args.date;write('data/summary.json',summary)
@@ -248,6 +279,9 @@ for r in newr[:12]:
 if args.source_checks:
  report+=['','## Other source checks']
  for x in json.loads(args.source_checks.read_text()):report.append(f"- {x['carrier']} {x['origin']} → {x['destination']}: {x['status']}; {x['details']} ([source]({x['source']}))")
+if args.official_fares:
+ report+=['','## Official live calendar / selected availability',f"{official_count} dated direct one-adult live prices; {official_timed_count} timed selected-date observation(s); distinct from cached advertised fares. Booking not guaranteed."]
+ for x in json.loads(args.official_fares.read_text()):report.append(f"- {x['origin']} → {x['destination']} · {x['date']} · EUR {x['price_eur']:.2f} · {x['observation']} ([source]({x['source']}))")
 if args.extra_fares:
  report+=['','## Independently advertised fare candidates']
  for x in json.loads(args.extra_fares.read_text()):report.append(f"- {x['origin']} → {x['destination']} · {x['date']} · EUR estimate {x['price_eur']:.2f} · {x['note']} ([source]({x['source']}))")

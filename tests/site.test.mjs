@@ -442,3 +442,19 @@ test('Tallinn dated Wizz calendar plans are distinct from checked timed routes',
   for(let i=0;i<legs.length-1;i++)if(legs[i].fareState==='advertised')assert(daysBetween(legs[i].date,legs[i+1].date)>=3);
  }
 });
+
+test('live airBaltic booking calendar preserves checked date prices without fabricating timing',()=>{
+ const b=readRaw('audit-batches/2027-01-01-ryanair-batch12-nordic');
+ const c=b.fare_checks.checks;
+ assert.equal(Object.keys(c).filter(k=>k.startsWith('airbaltic|RIX|HEL|')).length,62);
+ assert.equal(Object.keys(c).filter(k=>k.startsWith('airbaltic|HEL|RIX|')).length,62);
+ assert.deepEqual(c['airbaltic|RIX|HEL|2027-07-22'].slice(0,5),['priced',39.99,'07:35','2027-07-22','08:35']);
+ assert.deepEqual(c['airbaltic|RIX|HEL|2027-07-26'].slice(0,5),['priced',46.99,null,null,null]);
+ assert.deepEqual(c['airbaltic|HEL|RIX|2027-08-31'].slice(0,5),['priced',50.99,null,null,null]);
+ const m=enrich(read('flights'),read('routes'),read('airports'),read('fare-checks'),read('rail'));
+ const selected=m.flights.find(x=>x.origin==='RIX'&&x.destination==='HEL'&&x.date==='2027-07-22'&&airlineKey(x.airline)==='airbaltic');
+ const cal=m.flights.find(x=>x.origin==='HEL'&&x.destination==='RIX'&&x.date==='2027-08-31'&&airlineKey(x.airline)==='airbaltic');
+ assert(selected?.fareState==='checked'&&isTimed(selected));assert(cal?.fareState==='checked'&&!isTimed(cal));
+ assert(b.routes.filter(r=>!r.some_times_unconfirmed).length===70);
+ assert(b.routes.filter(r=>r.some_times_unconfirmed).length===40);
+});
