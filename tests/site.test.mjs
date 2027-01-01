@@ -654,3 +654,15 @@ test('Eindhoven closure blocks only flight days through July 18; TAP preserves a
  const tap=current.flights.find(f=>f.origin==='LIS'&&f.destination==='FAO'&&f.date==='2027-07-27'&&airlineKey(f.airline)==='tapairportugal');
  assert.equal(tap?.fareState,'advertised');
 });
+
+test('Netherlands preserves all-in ferry tax, pre-June domestic fares and overnight references',()=>{
+ const b=JSON.parse(fs.readFileSync(new URL('../data/audit-batches/2027-01-01-netherlands-rail-ferry.json',import.meta.url),'utf8')).rail;
+ const f=b.connections.find(x=>x.from_name==='Harlingen'&&x.to_name==='West-Terschelling'&&x.operator==='Rederij Doeksen regular ferry');
+ assert.equal(f.price,26.3);assert.equal(f.route_eligible,false);
+ const domestic=b.connections.find(x=>x.from_name==='Utrecht'&&x.to_name==='Amersfoort'&&x.price===6);
+ assert.equal(domestic.route_eligible,false);
+ const overnight=b.connections.find(x=>x.from_name==='Utrecht'&&x.to_name==='Vienna'&&x.price===35);
+ assert.equal(overnight.route_eligible,false);
+ assert(b.connections.some(x=>x.mode==='ferry'&&x.free_service&&x.day_trip_only));
+ assert(b.routes.length===35&&b.routes.every(r=>r.flight_count>0&&r.rail_count>0&&r.some_times_unconfirmed&&!r.cities.includes('AMS')&&!r.cities.includes('BRU')));
+});
