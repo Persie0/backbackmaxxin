@@ -1437,3 +1437,13 @@ test('Jersey dated ferry floors appear in calendars but cannot be mistaken for s
  assert(!dated.some(f=>/Diélette/.test(f.from_name+' '+f.to_name)));
  assert.equal(b.routes.length,0);
 });
+
+test('Calvi and Toulon regional fares are separate physical airport advertisements',()=>{
+ const b=readRaw('audit-batches/2027-01-01-ryanair-batch50-zielona-gora-nis-inverness-istanbul');const c=b.fare_checks.checks;
+ assert.equal(b.airports.CLY.country,'FR');assert.equal(b.airports.TLN.country,'FR');
+ assert.deepEqual(c['aircorsica|TLS|CLY|2027-08-22'].slice(0,5),['advertised',58,null,null,null]);
+ assert.deepEqual(c['volotea|CLY|NTE|2027-07-03'].slice(0,5),['advertised',31.21,null,null,null]);
+ assert.deepEqual(c['transavia|TLN|ORY|2027-07-02'].slice(0,5),['advertised',57.62,null,null,null]);
+ assert(Object.values(c).every(x=>x[0]==='advertised'&&x[2]===null));
+ assert.equal(b.routes.length,0);
+});

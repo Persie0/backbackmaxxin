@@ -26,6 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read
       pages: write
       id-token: write
     concurrency:
@@ -58,7 +59,13 @@ jobs:
           sed -i "s|href=\"site.css\"|href=\"site.css?v=${css_version}\"|;s|src=\"site.js\"|src=\"site.js?v=${js_version}\"|" _site/index.html
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
+        id: pages_artifact
         with:
           path: _site
+      - name: Wait for Pages artifact metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGES_ARTIFACT_ID: ${{ steps.pages_artifact.outputs.artifact_id }}
+        run: bash tools/wait-pages-artifact.sh
       - id: deployment
         uses: actions/deploy-pages@v4
