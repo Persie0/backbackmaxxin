@@ -22,7 +22,7 @@ test('catalogue resolves every route flight ID and airport location',()=>{
     assert(airportPoint(c.airports,f.destination),f.destination);
     assert(Number.isFinite(f.price)&&f.price>=0&&f.price<60,f.id);
     assert(f.date>='2027-07-01'&&f.date<='2027-08-31',f.id);
-    assert(['ryanair','wizz','vueling','norwegian','volotea','aegean','airbaltic','sas','easyjet','eurowings','transavia','tapairportugal','jet2','lot','pegasus','croatiaairlines','aireuropa','aircorsica','smartwings','skyexpress','binter','canaryfly','ajet','sunexpress','airmontenegro','aeroitalia','itaairways','airserbia','aerlingus'].includes(airlineKey(f.airline)),f.id);
+    assert(['ryanair','wizz','vueling','norwegian','volotea','aegean','airbaltic','sas','easyjet','eurowings','transavia','tapairportugal','jet2','lot','pegasus','croatiaairlines','aireuropa','aircorsica','smartwings','skyexpress','binter','canaryfly','ajet','sunexpress','airmontenegro','aeroitalia','itaairways','iberia','airserbia','aerlingus'].includes(airlineKey(f.airline)),f.id);
     assert(safeBookingUrl(f).startsWith('https://'),f.id);
   }
   for(const r of allRoutes){
@@ -1061,4 +1061,19 @@ test('Albania contains ferry tariffs but no invented operational passenger railw
  const k=b.connections.find(f=>f.from_name==='Koman ferry terminal'&&f.to_name==='Fierzë ferry terminal');
  assert.equal(k.price,10);assert.equal(k.example_departure_local,'09:00');assert.equal(k.departure_time,null);assert(k.day_trip_only);
  assert.equal(b.routes.length,0);
+});
+
+test('Băneasa stays distinct from Otopeni and UK/Iberian market conditions remain explicit',()=>{
+ const b=readRaw('audit-batches/2027-01-01-ryanair-batch35-catania-cardiff-baneasa-prague-naples');
+ const c=b.fare_checks.checks;
+ assert.deepEqual(c['wizz|BUD|BBU|2027-08-30'].slice(0,5),['advertised',25.99,'10:05',null,null]);
+ assert(c['wizz|BUD|BBU|2027-08-30'][9].includes('Original RON 139'));
+ assert.deepEqual(c['wizz|PRG|SCV|2027-07-07'].slice(0,5),['advertised',41.99,'14:40',null,null]);
+ assert.equal(c['iberia|PNA|MAD|2027-07-03'][1],26.41);
+ assert.equal(airlineKey('Iberia'),'iberia');
+ assert.equal(safeBookingUrl({airline:'Iberia',booking_url:'https://example.test/'}),'https://www.iberia.com/');
+ assert(c['easyjet|NCL|BFS|2027-08-30'][9].includes('two passengers'));
+ assert.equal(c['norwegian|BGO|PLQ|2027-08-14'][0],'advertised');
+ assert.equal(b.routes.filter(r=>!r.some_times_unconfirmed).length,80);
+ assert.equal(b.routes.filter(r=>r.some_times_unconfirmed).length,40);
 });
