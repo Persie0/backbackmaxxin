@@ -395,3 +395,14 @@ test('city trip-only filter requires actual home-to-home itinerary and membershi
  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');assert.match(html,/id="city-trip-only" checked/);
  const js=fs.readFileSync(new URL('../site.js',import.meta.url),'utf8');assert.match(js,/if\(tripOnly\)cityGroups=cityGroups.filter\(c=>tripData.cities.has\(c.code\)\)/);assert.match(js,/\$\('city-trip-only'\).checked=true/);
 });
+
+test('Hungary scenic rail and ferry research preserves HUF tariffs and seasonal uncertainty',()=>{
+ const hu=readRaw('audit-batches/2027-01-01-hungary-rail-ferry').rail;
+ const vac=hu.connections.find(c=>c.from_city==='BUD'&&c.to_city==='VAC'&&c.price!=null);
+ assert.equal(vac.local_fare,650);assert.equal(vac.local_currency,'HUF');assert.equal(vac.price,1.78);
+ const historical=hu.connections.find(c=>c.from_city==='FONYOD'&&c.to_city==='BADACSONY'&&c.mode==='ferry');
+ assert(historical&&historical.route_eligible===false&&historical.notes.includes('2026'));
+ assert(hu.connections.some(c=>c.price===null&&c.fareState==='schedule_only'));
+ assert.equal(hu.routes.length,6);assert(hu.routes.every(r=>r.flight_count===0&&r.some_times_unconfirmed));
+ assert(hu.legs.every(x=>x.planned_date===true&&x.arrival_date===null&&x.departure_time===null));
+});
