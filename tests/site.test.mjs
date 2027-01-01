@@ -417,3 +417,13 @@ test('Košice and Tallinn carrier supplement retains only verified advertised ti
  const ledger=readRaw('coverage-audit');
  assert(ledger.source_checks.some(x=>x.origin==='LTN'&&x.destination==='KSC'&&x.status==='no_below_60_in_observed_official_calendar'));
 });
+
+test('Poland route audit uses rail/ferry modes, preserves PLN and flags seasonal sailings',()=>{
+ const pl=readRaw('audit-batches/2027-01-01-poland-rail-ferry').rail;
+ const hel=pl.connections.find(c=>c.mode==='rail'&&c.from_city==='GDYNIA'&&c.to_city==='HEL');
+ assert.equal(hel.local_fare,22);assert.equal(hel.local_currency,'PLN');assert.equal(hel.price,4.95);
+ const ferries=pl.connections.filter(x=>x.mode==='ferry'&&x.operator==='Unity Line / POLSCA');
+ assert(ferries.length>0&&ferries.every(x=>x.route_eligible===false&&x.local_fare===100));
+ assert(pl.routes.length===36&&pl.routes.every(r=>r.flight_count>=2&&r.rail_count>=1&&r.some_times_unconfirmed));
+ assert(pl.legs.every(x=>x.planned_date===true&&x.arrival_date===null&&x.departure_time===null));
+});
