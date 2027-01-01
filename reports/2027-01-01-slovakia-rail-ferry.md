@@ -1,0 +1,10 @@
+# Slowakei: Bahn und Fähren (1. Januar 2027)
+
+- 108 gerichtete Verbindungen, 35 mit veröffentlichten Einzelpreisindikationen (einschließlich zweier kostenloser Fährrichtungen), 73 Fahrplan-/Streckenbelege ohne geprüften Preis; 38 neue Orts-, Bahnhof- oder Hafenpositionen.
+- Hohe Tatra: Poprad, Štrbské Pleso, Starý Smokovec und Tatranská Lomnica. Aktueller Einzelpreis €4 nach offiziellem Tourismus-Tarifblatt; Tageskarte €6 separat, keine garantierte Sommerbuchung.
+- Regionale Strecken: Trnava, Trenčín, Žilina, Ružomberok, Liptovský Mikuláš, Banská Štiavnica, Banská Bystrica, Zvolen, Kežmarok, Bardejov, Orava, Nitra und Komárno. Hronská Dúbrava–Banská Štiavnica im 2027-Fahrplan direkt, Preis offen. Levoča, Spišské Podhradie und Trenčianske Teplice: regulärer Bahnverkehr ausgesetzt; lokale Zubringer separat.
+- Bratislava–Devín: offizieller 2027-Tarif €23 hin / €20 zurück, €25 als separates Retourprodukt. Vojka–Kyselica: staatlicher kostenloser öffentlicher Fährverkehr, genaue Sommerabfahrten offen. Slanica-Insel (Kombiticket) und Pieniny-Rafting als Tagesausflüge separat dokumentiert.
+- Beispiele (Richtpreise, genaue Abfahrten offen): Bratislava → Poprad → Košice → Budapest ab €49, Wien → Košice → Poprad → Bratislava ab €50; Wien → Bratislava per Schiff → Poprad → Košice → Budapest ab €86. Nur bei entsprechendem Verkehrsfilter bzw. deaktiviertem Flug-Endpunktfilter. Kein bestätigtes Gesamtangebot.
+- Keine vollständige Flug-an-beiden-Enden-Route mit aktuellen, zeitbestätigten Flugstrecken gefunden; ÖPNV/Flugnetz wird separat erweitert. Keine erfundenen Sommerpreise.
+
+[Strukturierte Recherche](2027-01-01-slovakia-rail-ferry.json) · [ŽSR-Fahrplan 2027](https://zsr.sk/sluzby-verejnosti/pre-cestujucich/cestovny-poriadok-2026-2027) · [TopTravelList-Slowakei](https://github.com/Persie0/TopTravelList/tree/main/countries/SK) · [Tatry-Tarif](https://www.visitpoprad.sk/wp-content/uploads/2026/09/tatry_listky_prehlad.pdf) · [Devín-Fähre](https://www.lod.sk/en/cruises/sightseeing-cruises/bratislava-devin-bratislava).

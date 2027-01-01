@@ -212,7 +212,7 @@ test('rail corridors, dated trains and combined route data keep estimates separa
   const rail=read('rail'),snap=read('fare-checks'),c=enrich(fsData,rsData,apData,snap,rail);
   assert.equal(c.unresolved,0);assert.equal(c.routes.length,rsData.routes.length+rail.routes.length);
   assert(rail.connections.length>=190&&rail.routes.length>=100);
-  assert(rail.connections.every(x=>['rail','ferry'].includes(x.mode)&&(x.fareState==='schedule_only'?x.price===null:x.price>0&&x.price<60)&&safeBookingUrl(x).startsWith('https://')));
+  assert(rail.connections.every(x=>['rail','ferry'].includes(x.mode)&&(x.fareState==='schedule_only'?x.price===null:(x.price>0||x.price===0&&x.free_service===true)&&x.price<60)&&safeBookingUrl(x).startsWith('https://')));
   const priced=rail.connections.filter(x=>x.fareState==='checked');assert(priced.length>=8&&priced.every(x=>x.date));
   assert(rail.connections.filter(x=>x.fareState==='indicative').every(x=>x.date===null));
   assert(rail.legs.every(x=>x.planned_date===true&&x.fareState==='indicative'&&!x.departure_time&&!x.arrival_time&&!x.arrival_date));
@@ -327,16 +327,16 @@ test('independent Belfast fare indications are dated, grouped and never checked 
 });
 
 test('first / last trip-leg flight filters allow rail in the middle and support either or both',async()=>{
- const {isRail}=await import('../model.js');
+ const {isSurface}=await import('../model.js');
  const m=enrich(fsData,rsData,apData,read('fare-checks'),read('rail'));
  const base={priceStatus:'checked_estimates',perLeg:59.99},rows=filterRoutes(m.routes,base);
- const first=r=>!isRail(r.legsResolved[0]),last=r=>!isRail(r.legsResolved.at(-1));
+ const first=r=>!isSurface(r.legsResolved[0]),last=r=>!isSurface(r.legsResolved.at(-1));
  for(const [mode,accept] of [['first',first],['last',last],['both',r=>first(r)&&last(r)],['either',r=>first(r)||last(r)]]){
    const f=filterRoutes(m.routes,{...base,flightEndpoints:mode});
    assert(f.length>0&&f.every(accept));assert.equal(f.length,rows.filter(accept).length);
  }
  const mixed=filterRoutes(m.routes,{...base,transport:'mixed',flightEndpoints:'both'});
- assert(mixed.length&&mixed.every(r=>first(r)&&last(r)&&r.railCount>0));
+ assert(mixed.length&&mixed.every(r=>first(r)&&last(r)&&r.railCount+r.ferryCount>0));
  assert.equal(filterRoutes(m.routes,{...base,transport:'rail',flightEndpoints:'either'}).length,0);
  assert(rows.some(r=>first(r)&&!last(r))&&rows.some(r=>!first(r)&&last(r)));
  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
@@ -357,4 +357,15 @@ test('ferries are independent mode; scheduled but unpriced corridors never prete
  assert(unknown.length>10&&unknown.every(x=>x.price===null));
  assert(groupResults(unknown).every(g=>g.minPrice===null));
  assert(!filterFlights(m.flights,{priceStatus:'checked_estimates',perLeg:59.99}).some(x=>x.price===null));
+});
+
+test('Slovakia free ferry and Tatras rail remain distinct from unknown fares',async()=>{
+ const {isFerry,groupResults}=await import('../model.js');
+ const m=enrich(read('flights'),read('routes'),read('airports'),read('fare-checks'),read('rail'));
+ const free=filterFlights(m.flights,{transport:'ferry',priceStatus:'checked_estimates',perLeg:59.99}).filter(x=>x.free_service);
+ assert.equal(free.length,2);assert(free.every(x=>isFerry(x)&&x.price===0));
+ assert(groupResults(free).every(x=>x.minPrice===0));
+ const tatras=m.flights.find(x=>x.from_city==='STRBSKEPLESO'&&x.to_city==='STARYSMOKOVEC');
+ assert.equal(tatras?.price,4);assert(!m.flights.some(x=>x.from_city==='LEVOCA'&&x.mode==='rail'));
+ assert(m.routes.some(r=>r.catalog_id==='SK-003'&&r.modes.includes('ferry')&&r.modes.includes('rail')));
 });
